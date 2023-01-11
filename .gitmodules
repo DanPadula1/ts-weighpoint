@@ -1,0 +1,33 @@
+[submodule "layers/poky"]
+	path = layers/poky
+	url = ../../yocto/poky.git
+[submodule "layers/meta-openembedded"]
+	path = layers/meta-openembedded
+	url = ../../yocto/meta-openembedded.git
+[submodule "layers/meta-qt6"]
+	path = layers/meta-qt6
+	url = ../../yocto/meta-qt6.git
+[submodule "layers/meta-toradex-demos"]
+	path = layers/meta-toradex-demos
+	url = ../../yocto/meta-toradex-demos.git
+[submodule "layers/meta-toradex-distro"]
+	path = layers/meta-toradex-distro
+	url = ../../yocto/meta-toradex-distro.git
+[submodule "layers/meta-toradex-bsp-common"]
+	path = layers/meta-toradex-bsp-common
+	url = ../../yocto/meta-toradex-bsp-common.git
+[submodule "layers/meta-toradex-nxp"]
+	path = layers/meta-toradex-nxp
+	url = ../../yocto/meta-toradex-nxp.git
+[submodule "layers/meta-freescale-distro"]
+	path = layers/meta-freescale-distro
+	url = ../../yocto/meta-freescale-distro.git
+[submodule "layers/meta-freescale"]
+	path = layers/meta-freescale
+	url = ../../yocto/meta-freescale.git
+[submodule "layers/meta-thayerscale-distro"]
+	path = layers/meta-thayerscale-distro
+	url = ../../thayer/meta-thayerscale-distro.git
+[submodule "layers/meta-freescale-3rdparty"]
+	path = layers/meta-freescale-3rdparty
+	url = ../../yocto/meta-freescale-3rdparty.git

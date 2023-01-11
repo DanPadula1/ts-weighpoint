@@ -1,0 +1,1366 @@
+![ibeeto](artwork/ibeeto-logo.png "ibeeto")
+
+
+# Thayer Scale WeighPoint Yocto Project Build System
+
+Yocto Project meta data and build environment setup for the Thayer Scale WeighPoint system based on Toradex Verdin IMX8MM and Verdin IMX8MP System-on-Modules (SoM).
+
+## Table of Contents
+
+-   [History](#history)
+-   [User Setup](#user-setup)
+    -   [Generating a new SSH key
+        pair](#generating-a-new-ssh-key-pair)
+    -   [Adding ibeeto Gitlab to your SSH
+        configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
+    -   [Adding your SSH key to
+        ssh-agent](#adding-your-ssh-key-to-ssh-agent)
+    -   [Adding your SSH key to your ibeeto Gitlab
+        account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
+    -   [Testing your SSH connection](#testing-your-ssh-connection)
+-   [Workstation Setup](#workstation-setup)
+    -   [Debian and Ubuntu](#debian-and-ubuntu)
+    -   [Fedora](#fedora)
+    -   [OpenSuSE](#opensuse)
+-   [Cloning the Repository](#cloning-the-repository)
+-   [Building](#building)
+    -   [Build Configuration](#build-configuration)
+    -   [Building with the Build
+        Script](#building-with-the-build-script)
+    -   [Directly Building with
+        BitBake](#directly-building-with-bitbake)
+-   [Booting the Target](#booting-the-target)
+    -   [Booting from SD Card](#booting-from-sd-card)
+    -   [Logging In](#logging-in)
+-   [Build System Layout](#build-system-layout)
+    -   [Custom Layers](#custom-layers)
+-   [System Configuration](#system-configuration)
+    -   [Users and Passwords](#users-and-passwords)
+    -   [User Automatic Login](#user-automatic-login)
+    -   [SSH Configuration](#ssh-configuration)
+    -   [Network configuration](#network-configuration)
+    -   [Boot Media Configuration and
+        Creation](#boot-media-configuration-and-creation)
+-   [Hardware configuration](#hardware-configuration)
+    -   [I2C Bus](#i2c-bus)
+-   [Root File System
+    Configuration](#root-file-system-configuration)
+-   [Package Management](#package-management)
+    -   [Querying Installed Packages](#querying-installed-packages)
+    -   [Installing Packages](#installing-packages)
+    -   [Removing Installed Packages](#removing-installed-packages)
+    -   [Upgrading Installed
+        Packages](#upgrading-installed-packages)
+-   [System Configuration](#system-configuration-1)
+    -   [Media Automounting](#media-automounting)
+    -   [Hardware Clocks](#hardware-clocks)
+-   [Application Development](#application-development)
+-   [Software Development Kit (SDK)](#software-development-kit-sdk)
+-   [Zephyr Build](#zephyr-build)
+    -   [Building with the Zephyr Build
+        Script](#building-with-the-zephyr-build-script)
+
+
+## History
+
+Version     | Date       | Author             | Description
+----------- | ---------- | ------------------ | -------------------------------------------
+1.0         | 2022/10/25 | Rudolf J Streif    | Initial Version
+1.1         | 2023/01/10 | Rudolf J Streif    | Restructured Layout
+
+
+
+## User Setup
+
+For the Yocto Build System to be able to download source repositories from this Gitlab server you need to add SSH keys to your Gitlab user account. Below you find basic instructions on how to generate a key pair, add it to your Gitlab user account, and configure your Linux workstation. If you are interested in more detailed instructions, refer to the [Gitlab Documentation](https://docs.gitlab.com/ee/ssh/).
+
+
+### Generating a new SSH key pair
+
+We recommend that you use ED25519 keys as they are more secure and use a faster algorithm. A modern Linux distribution should be able to create ED25519 keys.
+
+1. Open a terminal window on your Linux workstation.
+
+2. Create your ED25519 key pair with:
+
+```
+$ ssh-keygen -t ed25519 -C "email@example.com"
+```
+
+If you cannot create an ED25519 key pair or prefer RSA keys create you RSA key pair with
+
+```
+$ ssh-keygen -t rsa -b 4096 -C "email@example.com"
+```
+The `-t` flag determines the key type; the `-b` flag specifies the key length for RSA keys; and the `-C` flag adds a comment to your key allowing you to distinguish your keys.
+
+3. Next, ssh-keygen will prompt you to input a file path to save your SSH key pair to. Either accept the suggestion or enter your own file name. It is recommended that you store you keys in `~/.ssh`.
+
+4. Now ssh-keygen will ask you if you want to secure your key with a password. This will cause ssh to ask for the password when the key is used. It is best practice to use a password but it is not required. If you don't want to use a password simply press `Enter` twice.
+
+
+### Adding ibeeto Gitlab to your SSH configuration
+
+To tell ssh what key to use when accessing the ibeeto Gitlab server you need to add it your `~/.ssh/config` file. Add the following lines to the file (replace <keyfile> with the name of your keyfile):
+
+```
+Host gitlab.ibeeto.com
+    Preferredauthentications publickey
+    IdentityFile ~/.ssh/<keyfile>
+```
+
+
+### Adding your SSH key to ssh-agent
+
+ssh-agent is a service that stores and provides keys to ssh. If you are using a key without password protection and have added it to your ssh configuration you do not need to setup ssh-agent. If your key is password protected then it is recommended that you use ssh-agent otherwise ssh through the Yocto Project build system will ask you to enter the password for you key every time it needs to access the ibeeto Gitlab server.
+
+1. Start the ssh-agent in the background:
+
+```
+$ eval "$(ssh-agent -s)"
+```
+
+To start ssh-agent each time you log into your workstation add the above line to your `~/.bashrc` file.
+
+2. Add your SSH private key to ssh-agent (replace <keyfile> with the name of your keyfile):
+
+```
+$ ssh-add ~./ssh/<keyfile>
+```
+
+
+### Adding your SSH key to your ibeeto Gitlab account
+
+1. Copy your **public** SSH key to the clipboard. You can open the file with the public key (`~/.ssh/<keyfile>.pub`) in a graphical editor and selecting and copying the entire contents to the clip board. Alternatively you can use `xclip` to copy the file to the clipboard (xclip package must be installed on your workstation):
+
+```
+$ xclip -sel clip < ~/.ssh/<keyfile>.pub
+```
+
+2. Add your public SSH key to your ibeeto GitLab account by clicking your avatar in the upper right corner and selecting **Preferences**. From there on, navigate to **SSH Keys** and paste your public key in the box in the **Key** section. If you created the key with a comment, this will appear under **Title**. If not, give your key an identifiable title, and click Add key.
+
+If you manually copied your public SSH key from a graphical editor ensure that you copied the entire key starting with `ssh-ed25519` (or `ssh-rsa`) and ending with your email address.
+
+
+### Testing your SSH connection
+
+To test the SSH connection with your keys simply type:
+
+```
+$ ssh -T git@gitlab.ibeeto.com
+```
+
+If your keys are set up correctly then the ibeeto GitLab server responds with:
+
+```
+Welcome to GitLab, @<username>!
+```
+
+The placeholder <username> is replaced with your actual user name.
+
+
+
+## Workstation Setup
+
+The Yocto Project build system requires certain software packages to be installed on your workstation. The list and name of the packages depends on the Linux distribution you are using on your workstation.
+
+### Debian and Ubuntu
+
+For Debian and Ubuntu run the following command to install the software packages required for building:
+
+```
+$ sudo apt install gawk wget git diffstat unzip texinfo gcc build-essential chrpath \
+  socat cpio python3 python3-pip python3-pexpect xz-utils debianutils iputils-ping \
+  python3-git python3-jinja2 libegl1-mesa libsdl1.2-dev pylint3 xterm python3-subunit \
+  mesa-common-dev zstd liblz4-tool
+```
+
+If you want to also build the Yocto Project documentation and manuals run the following command to 
+add the necessary software packages:
+
+```
+$ sudo apt install make python3-pip inkscape texlive-latex-extra
+$ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
+```
+
+### Fedora
+
+For Fedora run the following command to install the software packages required for building:
+
+```
+$ sudo dnf install gawk make wget tar bzip2 gzip python3 unzip perl patch diffutils diffstat git \
+  cpp gcc gcc-c++ glibc-devel texinfo chrpath ccache perl-Data-Dumper perl-Text-ParseWords \
+  perl-Thread-Queue perl-bignum socat python3-pexpect findutils which file cpio python python3-pip \
+  xz python3-GitPython python3-jinja2 SDL-devel xterm rpcgen mesa-libGL-devel perl-FindBin \
+  perl-File-Compare perl-File-Copy perl-locale zstd lz4
+```
+
+If you want to also build the Yocto Project documentation and manuals run the following command to 
+add the necessary software packages:
+
+```
+$ sudo dnf install make python3-pip which inkscape texlive-fncychap
+$ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
+```
+
+### OpenSuSE
+
+For OpenSuSE run the following commands to install the software packages required for building:
+
+```
+$ sudo zypper install python gcc gcc-c++ git chrpath make wget python-xml diffstat makeinfo python-curses \
+  patch socat python3 python3-curses tar python3-pip python3-pexpect xz which python3-Jinja2 Mesa-libEGL1 \
+  libSDL-devel xterm rpcgen Mesa-dri-devel zstd lz4
+$ sudo pip3 install GitPython
+```
+
+If you want to also build the Yocto Project documentation and manuals run the following command to 
+add the necessary software packages:
+
+```
+$ sudo zypper install make python3-pip which inkscape texlive-fncychap
+$ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
+```
+
+## Cloning the Repository
+
+In you home directory, or another directory of your choice, create a `thayer` subdirecotry and clone the repository:
+
+```
+$ mkdir -p ~/thayer
+$ cd ~/thayer
+$ git clone git@gitlab.ibeeto.com:thayer/ts-weighpoint.git
+$ cd ts-weighpoint
+$ git submodule update --init --recursive
+```
+
+After you cloned the repository once you can update it with:
+
+```
+$ cd ~/thayer/verdin
+$ git pull
+```
+
+
+## Building
+
+We have added a build script to simplify kicking off a build providing interactive choices for the target system, the target image and the target image type. This is the most convenient way to get started quickly.
+
+If you are familiar with the Yocto Project you can of course directly source your build environment to your liking and run BitBake.
+
+Either way, you need about 100 GB of storage on your workstation to hold the source downloads and the build artifacts.
+
+### Build Configuration
+
+A build is configured by providing a target system or target machine, a target image and a target image type. Currently these choices are available:
+
+* Target Machine
+  * `verdin-imx8mm` - Toradex Verdin IMX8MM SoM with NXP i.MX8 M Mini SoC
+  * `verdin-imx8mp` - Toradex Verdin IMX8MP SoM with NXP i.MX8 M Plus SoC
+
+* Target Image
+  * `core-image-tswp` - Image for WeighPoint system
+
+* Target Image Type
+  * `production` - Image for production deployment
+  * `development` - Image for development (additional tools for development)
+  * `sdk` - SDK installer for host system based on `development` image
+
+The build script walks you through the options by presenting selections for machine, image and image type. If you choose to use BitBake directly you have to set the machine by setting the `MACHINE` variable in `conf/local.conf` (or specify `MACHINE` on the command line) of your build environment and provide the target image to build. Please see below in section [Directly Building with BitBake](README.md#Directly_Building_with_BitBake).
+
+For details on how to build and work with development images please refer to section [Software Development Kit (SDK)](README.md#Software_Development_Kit_(SDK)).
+
+### Building with the Build Script
+
+The build script provides an interactive menu for configuring the build. Follow the instructions to start building with the build script.
+
+1. Change to the directory where you have cloned the repository into:
+
+```
+$ cd ~/thayer/verdin
+```
+
+2. Invoke the build script:
+
+```
+$ tools/build.sh
+```
+
+The script presents you with an interactive menu:
+
+```
+BUILDING DEVICE IMAGE
+=====================
+
+1) verdin-imx8mm
+2) verdin-imx8mp
+Please choose the machine to build for: 1
+
+1) core-image-tswp
+Please choose the image to build: 1
+
+1) production
+2) development
+3) sdk
+Please choose the image type to build: 2
+
+[...]
+```
+
+Once the build has finished you can find the images for the target board in the directory `build/deploy/images/<machine>`.
+
+### Directly Building with BitBake
+
+Follow the instructions below to source a build environment and to kick off your build.
+
+1. First change to the directory where you have cloned the repository into:
+
+```
+$ cd ~/thayer/verdin
+```
+
+2. Source the build environment:
+
+```
+$ source poky/oe-init-build-env build
+```
+
+3. Start the build:
+
+```
+$ MACHINE="<machine>" bitbake -k core-image-<image>
+```
+
+Where `<machine>` is one of the machine configurations and `<image>` is one of the target images.
+
+Once the build has finished you can find the images for the target board in the directory `build/deploy/images/<machine>`.
+
+
+
+## Booting the Target
+
+### Booting from SD Card
+
+To boot the target from a SD card you need a card with at least 4 GB capacity. As it is a boot device the entire drive will be reformatted and any data on it will be lost.
+
+1. Insert your SD card into a SD card reader connected to your workstation and determine the device:
+
+```
+$ dmesg
+[1627319.341421] sd 7:0:0:1: [sdb] 30228480 512-byte logical blocks: (15.5 GB/14.4 GiB)
+[1627319.345545]  sdb: sdb1 sdb2
+```
+
+Look for a line similar to `[1627319.341421] sd 7:0:0:1: [sdb] 30228480 512-byte logical blocks: (15.5 GB/14.4 GiB)`. The three letters in brackets `[sdb]` is the device. Dependent on how many disks your workstation has connected the device might be different. For a workstation with one system disk it typically is `sdb`.
+
+2. Copy the image to the device:
+
+```
+$ cd ~/thayer/verdin
+$ sudo tools/mkbootdisk.sh
+```
+
+The script guides you through the process. Make sure that you specify the correct device, as determined by the first step.
+
+3. Insert the SD card into the SD socket on the target and start the target. The target should detect the SD card a bootable device and first boot the bootloader u-boot and then Linux.
+
+If you have a serial console connected it shows the boot log:
+
+```
+U-Boot SPL 2022.04-6.0.0+git.00f84bd784c4 (Oct 04 2022 - 11:37:01 +0000)
+DDRINFO: start DRAM init
+DDRINFO: DRAM rate 4000MTS
+Training FAILED
+Quad die, dual rank failed, attempting dual die, single rank configuration.
+DDRINFO: start DRAM init
+DDRINFO: DRAM rate 4000MTS
+DDRINFO:ddrphy calibration done
+DDRINFO: ddrmix config done
+SEC0:  RNG instantiated
+Normal Boot
+WDT:   Started watchdog@30280000 with servicing (60s timeout)
+Trying to boot from BOOTROM
+Find img info 0x&4802d400, size 888
+Download 916480, Total size 917024
+NOTICE:  BL31: v2.6(release):lf_v2.6-gc6a19b1a35
+NOTICE:  BL31: Built : 06:37:22, Jun  7 2022
+
+
+U-Boot 2022.04-6.0.0+git.00f84bd784c4 (Oct 04 2022 - 11:37:01 +0000)
+
+CPU:   i.MX8MP[8] rev1.1 1600 MHz (running at 1200 MHz)
+CPU:   Industrial temperature grade (-40C to 105C) at 25C
+Reset cause: POR
+DRAM:  4 GiB
+Core:  89 devices, 23 uclasses, devicetree: separate
+WDT:   Started watchdog@30280000 with servicing (60s timeout)
+MMC:   FSL_SDHC: 1, FSL_SDHC: 2
+Loading Environment from MMC... OK
+In:    serial@30880000
+Out:   serial@30880000
+Err:   serial@30880000
+Model: Toradex 0063 Verdin iMX8M Plus Quad 4GB IT V1.1A
+Serial#: 07321142
+Carrier: Toradex Verdin Development Board V1.1D, Serial# 10996019
+Setting variant to nonwifi
+Net:   eth1: ethernet@30be0000, eth0: ethernet@30bf0000 [PRIME]
+Normal Boot
+Hit any key to stop autoboot:  0 
+switch to partitions #0, OK
+mmc1 is current device
+Scanning mmc 1:1...
+Found U-Boot script /boot.scr
+5964 bytes read in 2 ms (2.8 MiB/s)
+## Executing script at 50280000
+Loading DeviceTree: imx8mp-verdin-nonwifi-dev.dtb
+88803 bytes read in 2 ms (42.3 MiB/s)
+120 bytes read in 1 ms (117.2 KiB/s)
+Applying Overlay: verdin-imx8mp_native-hdmi_overlay.dtbo
+2219 bytes read in 2 ms (1.1 MiB/s)
+Applying Overlay: verdin-imx8mp_lt8912_overlay.dtbo
+3165 bytes read in 2 ms (1.5 MiB/s)
+Applying Overlay: verdin-imx8mp_spidev_overlay.dtbo
+561 bytes read in 1 ms (547.9 KiB/s)
+11628990 bytes read in 126 ms (88 MiB/s)
+Bootargs: root=PARTUUID=8a26eda4-02 ro rootwait console=tty1 console=ttymxc2,115200 consoleblank=0 earlycon
+   Uncompressing Kernel Image
+## Flattened Device Tree blob at 50200000
+   Booting using the fdt blob at 0x50200000
+   Loading Device Tree to 00000000ffac8000, end 00000000ffb00fff ... OK
+
+Starting kernel ...
+
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
+[    0.000000] Linux version 5.15.40-0+git.eb8d060d4360 (oe-user@oe-host) (aarch64-tswp-linux-gcc (GCC) 12.2.0, GNU ld (GNU Binutils) 2.392
+[    0.000000] Machine model: Toradex Verdin iMX8M Plus on Verdin Development Board
+[    0.000000] efi: UEFI not found.
+[    0.000000] earlycon: ec_imx6q0 at MMIO 0x0000000030880000 (options '')
+[    0.000000] printk: bootconsole [ec_imx6q0] enabled
+
+[...]
+
+tswp login:
+```
+
+### Logging In
+
+#### Logging in via Serial Console
+
+##### Toradex Verdin Development Board
+
+The Toradex Verdin Development Board provides a USB-C debug connector. The connector is labeled `X66` on the board. Refer to the illustration to locate the connector on the board:
+
+![verdin-dev-board](artwork/verdin-dev-board-layout.png "Verdin Development Board")
+
+The debug functions are provided through an FTDI FT4232HL device. On a Linux system the FT4232HL can be enumerated using:
+
+```
+$ dmesg | grep FTDI
+[...]
+[29375.139936] ftdi_sio 7-1.4.2:1.0: FTDI USB Serial Device converter detected
+[29375.140348] usb 7-1.4.2: FTDI USB Serial Device converter now attached to ttyUSB0
+[29375.141986] ftdi_sio 7-1.4.2:1.1: FTDI USB Serial Device converter detected
+[29375.142312] usb 7-1.4.2: FTDI USB Serial Device converter now attached to ttyUSB1
+[29375.143930] ftdi_sio 7-1.4.2:1.2: FTDI USB Serial Device converter detected
+[29375.144310] usb 7-1.4.2: FTDI USB Serial Device converter now attached to ttyUSB2
+[29375.145918] ftdi_sio 7-1.4.2:1.3: FTDI USB Serial Device converter detected
+[29375.146311] usb 7-1.4.2: FTDI USB Serial Device converter now attached to ttyUSB3
+[...]
+```
+
+The device provides four debug ports `ttyUSB0` through `ttyUSB3`. The port numbering 0 through 3 apply only if there is no other ttyUSB devices connected to the system prior to connecting the development board's debug port. Otherwise the numbering shifts accordingly.
+
+The four debug devices are:
+
+* ttyUSB0: GPIO
+  * Bit 0: Force Off
+  * Bit 1: Reset (same function as Reset button SW1)
+  * Bit 2: Power Button (same function as On/Off button SW2)
+  * Bit 3: Recovery (same function as Recovery button SW3)
+* ttyUSB1: JTAG
+* ttyUSB2: Cortex-M4/M7 Console
+* ttyUSB3: Cortex-A53 Console
+
+The WeighPoint Linux system software stack runs on the Cortex-A53 cores. To access the console with the terminal program use the device `/dev/ttyUSB3`.
+
+Use a serial terminal program such as `screen` or `minicom` to connect to the device:
+
+```
+$ screen /dev/ttyUSB3 115200
+tswp login: root
+root@tswp:~#
+```
+
+There is no password for `root`.
+
+To exit `screen` type `CTRL-A K` and then `y`.
+
+##### Carrier Board with Serial Console Connector
+
+To log in using the serial console you need to connect a FTDI 3.3V USB-to-UART adapter to the serial console port on the device. You need to make sure that your adapter is a 3.3V version. Using a 5V version will destroy the SoC. You can find these adapters on Amazon: https://www.amazon.com/gp/product/B06ZYPLFNB. These adapters have the following pinout:
+
+1. Black - GND
+2. Brown - CTS
+3. Red - 5V
+4. Orange - TxD
+5. Yellow - RxD
+6. Green - RTS
+
+**Note:** Make sure that you use a 3.3V FTDI USB-to-UART adapater. Using a 5V version will destroy the SoC. You can use a voltmeter to verify that you have the correct adapter. On a 3.3V adapter CTS, TxD, RxD and RTS will measure 3.3V against GND.
+
+The location of the console port connector is dependent on the carrier board. The connector pinout is also dependent on the carrier board. Only the following 3 connections are required:
+
+1. RXD
+2. TXD
+3. GND
+
+Connect the pins on the cable to the appropriate pins on the serial console connector on the device and then plug the USB A connector into a USB port on your development system. To determine to what serial device the adapter is attached to type `dmesg` in a terminal window of your development system:
+
+```
+$ dmesg
+[...]
+[208661.324842] usb 7-1.4.4: New USB device found, idVendor=0403, idProduct=6001, bcdDevice= 6.00
+[208661.324846] usb 7-1.4.4: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[208661.324848] usb 7-1.4.4: Product: TTL232R-3V3
+[208661.324850] usb 7-1.4.4: Manufacturer: FTDI
+[208661.324851] usb 7-1.4.4: SerialNumber: FTAJYUQ8
+[208661.327902] ftdi_sio 7-1.4.4:1.0: FTDI USB Serial Device converter detected
+[208661.327923] usb 7-1.4.4: Detected FT232RL
+[208661.331988] usb 7-1.4.4: FTDI USB Serial Device converter now attached to ttyUSB0
+```
+
+In this example the adapter is attached to `/dev/ttyUSB0`. Use a serial terminal program such as `screen` or `minicom` to connect to the device:
+
+```
+$ screen /dev/ttyUSB0 115200
+tswp login: root
+root@tswp:~#
+```
+
+There is no password for `root`.
+
+To exit `screen` type `CTRL-A K` and then `y`.
+
+#### Logging in via SSH
+
+The device is configured to obtain an IP address via DHCP using the wired Ethernet port. The device identifies itself as `tswp` to the DHCP server. To determine if the server resolves the address correctly you can ping the device:
+
+```
+$ ping tswp
+PING tswp (192.168.4.167) 56(84) bytes of data.
+64 bytes from 192.168.4.167: icmp_seq=1 ttl=64 time=1.46 ms
+64 bytes from 192.168.4.167: icmp_seq=2 ttl=64 time=1.44 ms
+64 bytes from 192.168.4.167: icmp_seq=3 ttl=64 time=1.47 ms
+64 bytes from 192.168.4.167: icmp_seq=4 ttl=64 time=1.51 ms
+^C
+--- 192.168.4.167 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3005ms
+rtt min/avg/max/mdev = 1.442/1.470/1.508/0.023 ms
+```
+
+If pinging the device does not work correctly because of the address resolution you might need to look at your networking equipment's DHCP list.
+
+The SSH server on the device is configured to only allow login using RSA keys. Keys for the `root` user have been pre-configured at build time. For logging in with ssh use
+
+```
+$ ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -i build/deploy/keys/root-sshkey root@<target-ip>
+```
+
+For details on SSH configuration for the device refer to section **SSH Configuration** below.
+
+
+
+## Build System Layout
+
+The build system is entirely self-contained in a single directory `ts-weighpoint` that contains all the necessary Yocto Project tools and layers as well as the build environment itself.
+
+The subdirectories are:
+
+* `artwork`: Images used for documentation
+* `build`: Build environment
+* `docs`: Documentation files
+* `layers`: Yocto Project meta data layers
+* `tools`: Integration and convenience tools and scripts
+
+The toplevel directory contains these files:
+
+* `README.md`: Instructions (this file)
+* `RELEASE-NOTES.md`: Release notes
+
+
+### Upstream Layers
+
+The `layers` subdirectory contains the following upstream layers. Upstream layers are retrieved from different source to build the target images.
+
+* `meta-freescale`: Metadata layer for Freescale SoC support provided by Freescale (NXP)
+* `meta-freescale-3rd-party`: Metadata layer for Freescale SoC support provided by other vendors
+* `meta-freescale-distro`: Metadata layer provided by Freescale for distribution support
+* `meta-openembedded`: Metadata layer for additional software packages
+* `meta-qt6`: Metadata layer for Qt6
+* `meta-toradex-bsp-common`: Metadata layer common to all Toradex devices
+* `meta-toradex-demos`: Metadata layer containing Toradex demos
+* `meta-toradex-distro`: Metadata layer for Tordex distribution configuration
+* `meta-toradex-nxp`: Metadata layer for Toradex devices based on NXP SoC
+* `poky`: Yocto project core
+
+
+### Custom Layers
+
+#### meta-thayerscale-distro
+
+This layer is the Thayer Scale distribution layer. It provides the settings for the `ts-weighpoint` distribution (`conf/distro/ts-weighpoint.conf`), recipes for software adaptations as well as the definitions for the target images. For example, the recipe for the WeighPoint development target image is `recipes-core/images/core-image-weighpoint-dev.bb`.
+
+The layer is meant to be a container for all of the application recipes for the Thayer Scale software. For this purpose the layer has a subdirectory `recipes-application` in which the recipe meta-data for the applications is organized into application-specific subdirectories. See [Application Developement](README.md#Application_Development) below for details.
+
+
+
+## System Configuration
+
+### Users and Passwords
+
+The build system creates all the default users for system services etc. That of course also includes the login for the `root` user. If you want to change the password for the `root` user edit the variable `ROOT_PASSWORD` in the file `build/conf/weighpoint.conf`.
+
+You can add additional users to your system by editing the variable `NEWUSERS` in the file `build/conf/weighpoint.conf`. The variable contains a space-delimited list of `username:password:groups`. `groups` is a comma-delimited list of additional groups to add the user to.
+
+System users are created by setting the password to `<system>` in the `username:password:groups` list. A system user has no home directory and login is disabled.
+
+A daemon user is similar to a system user but has a home directory. To create a daemon user set the password to `<daemon>` in the `username:password:groups` list.
+
+
+### User Automatic Login
+
+A non-priviledged user account can be set up for the system to automatically log and run commands. This user is set with the variable `AUTO_LOGIN_USER` in the file `build/conf/weighpoint.conf`. The user account specified by this variable must be one of the user accounts configured with the variable `NEWUSERS`.
+
+If after logging into the system needs to run any commands they can be added to the file `profile.<user>` where `<user>` is the name of the user configured for automatic login. The file resides in `meta-thayerscale-distro/recipes-core/images/files`. The content of the file is appended verbatim to the `.profile` file in the user's home directory.
+
+
+### SSH Configuration
+
+The build system can configure SSH login with RSA key pairs for users. You can control for what user accounts you want to create SSH access with keys by editing the variable `SSH_USERS` in the file `build/conf/weighpoint.conf`. The variable is a space-delimited list of user names. If you add a user name to the list you need to make sure that is has previously been created (see `NEWUSERS` above).
+
+The build system stores the key pairs for each user in the directory `build/deploy/keys`. The key files are named `<username>-sshkey` for the private key and `<username>-sshkey.pub` for the public key.
+
+The OpenSSH server is installed on the target system. On an incoming connection on port 22 systemd launches the OpenSSH server automatically. You can test the SSH connection to the target for the root user with:
+
+```
+$ ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -i build/deploy/keys/<user>-sshkey <user>@<target-ip>
+```
+
+Replace `<target-ip>` with the actual IP address of your target and `<user>` with the actual user name.
+
+
+### Network configuration
+
+#### Wireless Networks
+
+Connections to wireless networks are handled by *Network Manager*. You can use the Network Manager command line interface `nmcli` to manage connections to wireless networks.
+
+To use WiFi you need to either have a Verdin module with WiFi or a USB WiFi adapter needs to be plugged into a USB port.
+
+To obtain a list of wireless networks in range use:
+
+```
+root@tswp:~# nmcli d wifi
+IN-USE  SSID                   MODE   CHAN  RATE        SIGNAL  BARS  SECURITY
+        IBEETO-HQ-ADMIN        Infra  1     405 Mbit/s  95      ****  WPA2     
+*       IBEETO-HQ-ENG          Infra  1     405 Mbit/s  94      ****  WPA2     
+        IBEETO-HQ-COMM         Infra  1     405 Mbit/s  89      ****  WPA2       
+        IBEETO-HQ-GUEST        Infra  1     405 Mbit/s  89      ****  --       
+        IBEETO-HQ-ADMIN        Infra  10    405 Mbit/s  70      ***   WPA2     
+        IBEETO-HQ-ENG          Infra  10    405 Mbit/s  69      ***   WPA2       
+        IBEETO-HQ-COMM         Infra  10    405 Mbit/s  67      ***   WPA2     
+        IBEETO-HQ-GUEST        Infra  10    405 Mbit/s  66      ***   --     
+        IBEETO-HQ-GUEST        Infra  6     270 Mbit/s  55      **    --       
+        IBEETO-HQ-ENG          Infra  6     270 Mbit/s  54      **    WPA2     
+        IBEETO-HQ-ADMIN        Infra  6     270 Mbit/s  50      **    WPA2     
+        IBEETO-HQ-COMM         Infra  6     270 Mbit/s  32      **    WPA2     
+```
+
+The wireless networks are listed in order of signal strength. If the device is currently connected to one or more wireless networks the *IN-USE* column shows a *\** next to the connected wireless network.
+
+To connect to a wireless network use `nmcli d wifi connect <ssid> password <secret>`:
+
+```
+root@tswp:~# nmcli d wifi connect IBEETO-HQ-ENG password <secret>
+IPv6: ADDRCONF(NETDEV_UP): mlan0: link is not ready
+mwifiex_sdio mmc0:0001:1: info: trying to associate to 'IBEETO-HQ-ENG' bssid f0:9f:c2:3a:ed:df
+mwifiex_sdio mmc0:0001:1: info: associated to bssid f0:9f:c2:3a:ed:df successfully
+IPv6: ADDRCONF(NETDEV_CHANGE): mlan0: link becomes ready
+mwifiex_sdio mmc0:0001:1: CMD_RESP: cmd 0x10f error, result=0x2
+Device 'mlan0' successfully activated with '2e5eb25b-38cd-432e-99da-c22dd1f7e291'.
+```
+
+Network Manager stores connection information in connection files named `<ssid>.nmconnection` in the directory `/etc/NetworkManager/system-connections`. The password is stored in clear text in the file. Hence it is mandatory that the files are owned by *root* and the access permissions are set to *0600*. When using nmcli ownership and permissions are set correctly. If you create connection files manually using an editor then you have to set ownership and permissions accordingly. Network Manager ignores connection files with incorrect ownership and/or permissions.
+
+If you mistype a password and the connection fails Network Manager still creates the connection file with the incorrect password. To correct it you have to remove the connection file first because Network Manager ignores the password provided with the command line when a connection file for a connection is present. You can use nmcli to delete a connection: `nmcli c delete <connection>` where *<connection>* is the ssid of the wireless network.
+
+#### Bluetooth
+
+Verdin modules with WiFi support also provide Bluetooth.
+
+The module attaches to the BlueZ Bluetooth stack via `hci0` on startup:
+
+```
+root@tswp:~# hciconfig
+hci0:   Type: Primary  Bus: SDIO
+        BD Address: 48:E7:DA:FE:EF:56  ACL MTU: 1021:7  SCO MTU: 120:6
+        DOWN 
+        RX bytes:952 acl:0 sco:0 events:43 errors:0
+        TX bytes:638 acl:0 sco:0 commands:43 errors:0
+```
+
+The utility `bluetoothctl` can be used to control BlueZ from the command line. The example scans for nearby Bluetooth devices, discoveres a *Lenovo YOGA Mouse*, and connects to it:
+
+```
+root@tswp:~# bluetoothctl
+Agent registered
+[CHG] Controller 48:E7:DA:FE:EF:56 Pairable: yes
+[bluetooth]# pairable on
+Changing pairable on succeeded
+[bluetooth]# scan on
+Discovery started
+[CHG] Controller AA:AA:AA:AA:AA:AA Discovering: yes
+[NEW] Device F2:6A:3E:3D:5B:EA Lenovo YOGA Mouse
+[CHG] Device F2:6A:3E:3D:5B:EA RSSI: -64
+[bluetooth]# connect F2:6A:3E:3D:5B:EA
+Attempting to connect to F2:6A:3E:3D:5B:EA
+[CHG] Device F2:6A:3E:3D:5B:EA Connected: yes
+Connection successful
+[Lenovo YOGA Mouse]#
+[NEW] Primary Service (Handle 0x8920)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0008
+        00001801-0000-1000-8000-00805f9b34fb
+        Generic Attribute Profile
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0008/char0009
+        00002a05-0000-1000-8000-00805f9b34fb
+        Service Changed
+[NEW] Descriptor (Handle 0xbeb4)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0008/char0009/desc000b
+        00002902-0000-1000-8000-00805f9b34fb
+        Client Characteristic Configuration
+[NEW] Primary Service (Handle 0x2e30)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service000c
+        0000180a-0000-1000-8000-00805f9b34fb
+        Device Information
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service000c/char000d
+        00002a29-0000-1000-8000-00805f9b34fb
+        Manufacturer Name String
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service000c/char000f
+        00002a26-0000-1000-8000-00805f9b34fb
+        Firmware Revision String
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service000c/char0011
+        00002a50-0000-1000-8000-00805f9b34fb
+        PnP ID
+[NEW] Primary Service (Handle 0x68c0)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0013
+        0000180f-0000-1000-8000-00805f9b34fb
+        Battery Service
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0013/char0014
+        00002a19-0000-1000-8000-00805f9b34fb
+        Battery Level
+[NEW] Descriptor (Handle 0xbeb4)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0013/char0014/desc0016
+        00002902-0000-1000-8000-00805f9b34fb
+        Client Characteristic Configuration
+[NEW] Primary Service (Handle 0x94b0)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0017
+        00001530-1212-efde-1523-785feabcd123
+        Vendor specific
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0017/char0018
+        00001532-1212-efde-1523-785feabcd123
+        Vendor specific
+[NEW] Characteristic (Handle 0x0a38)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0017/char001a
+        00001531-1212-efde-1523-785feabcd123
+        Vendor specific
+[NEW] Descriptor (Handle 0xbeb4)
+        /org/bluez/hci0/dev_F2_6A_3E_3D_5B_EA/service0017/char001a/desc001c
+        00002902-0000-1000-8000-00805f9b34fb
+        Client Characteristic Configuration
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 00001530-1212-efde-1523-785feabcd123
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 00001800-0000-1000-8000-00805f9b34fb
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 00001801-0000-1000-8000-00805f9b34fb
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 0000180a-0000-1000-8000-00805f9b34fb
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 0000180f-0000-1000-8000-00805f9b34fb
+[CHG] Device F2:6A:3E:3D:5B:EA UUIDs: 00001812-0000-1000-8000-00805f9b34fb
+[CHG] Device F2:6A:3E:3D:5B:EA ServicesResolved: yes
+[CHG] Device F2:6A:3E:3D:5B:EA WakeAllowed: yes
+[CHG] Device F2:6A:3E:3D:5B:EA Modalias: usb:v17EFp608Ad0001
+[Lenovo YOGA Mouse]# info F2:6A:3E:3D:5B:EA
+Device F2:6A:3E:3D:5B:EA (random)
+        Name: Lenovo YOGA Mouse
+        Alias: Lenovo YOGA Mouse
+        Appearance: 0x03c2
+        Icon: input-mouse
+        Paired: no
+        Trusted: no
+        Blocked: no
+        Connected: yes
+        WakeAllowed: yes
+        LegacyPairing: no
+        UUID: Vendor specific           (00001530-1212-efde-1523-785feabcd123)
+        UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+        UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+        UUID: Device Information        (0000180a-0000-1000-8000-00805f9b34fb)
+        UUID: Battery Service           (0000180f-0000-1000-8000-00805f9b34fb)
+        UUID: Human Interface Device    (00001812-0000-1000-8000-00805f9b34fb)
+        Modalias: usb:v17EFp608Ad0001
+        RSSI: -64
+        Battery Percentage: 0x64 (100)
+[bluetooth]# trust F2:6A:3E:3D:5B:EA
+[CHG] Device F2:6A:3E:3D:5B:EA Trusted: yes
+Changing F2:6A:3E:3D:5B:EA trust succeeded
+```
+
+### Boot Media Configuration and Creation
+
+The build system automatically creates complete images for the boot medium. The boot medium can either be a SD card that is plugged into the SD card socket of the Verdin Development Board (or other carrier board if equipped with a SD card slot) or the on-board eMMC. The storage space on the boot medium is divided into several partitions. The partition layout is defined by configuration files in the directory `meta-thayerscale-bsp/wic`.
+
+These files are processed by the  *Openembedded Image Creator (WIC)*. What configuration file WIC uses to create the boot medium is determined by the variable `WKS_FILE`. This variable is commonly set in a machine configuration file. However, it can also be set in `build/conf/local.conf`. For example `tswp-verdin-image.wks.in` contains the configuration for WeighPoint systems:
+
+```
+[tbd]
+```
+
+The WIC configuration file as also referred to as a *kickstart file*. It has its origins in the RedHat Linux operating system installation automation. Details on the file format and the OE/YP specific extensions can be found at [OpenEmbedded Kickstart Reference](https://docs.yoctoproject.org/ref-manual/kickstart.html).
+
+A partition is defined by the `part` keyword followed by a list of parameters: 
+
+* `<mount point>` - the path of the mount point, or no entry if the partition is not mounted (`u-boot` is reserved for the boot loader and not a mount point)
+* `--source` - the name of the source plugin:
+  * `rawcopy` - plugin to byte-copy image to the partition
+  * `bootimg-partition` - plugin to create a boot partition with specific content
+  * `rootfs` - plugin to create a root file system partition
+* `--use-uuid` - create a random uuid to identify the partition for mounting independent of device name
+* `--fstype <file system type>` - file system type
+* `--label <partition label>` - partition label
+* `--align <alignment boundary>` - partion block alignment boundary in kiB
+* `--fixed-size <size>` - exact size of the partition in MiB
+* `--size <size>` - minimum size of the partition in MiB, WIC will increase the partition size if the content is larger than `<size>`
+
+The `bootloader` entry defines the partition table scheme. In this case the scheme is `msdos` (Master Boot Record (MBR)).
+
+The u-boot image it located in the `u-boot` partition which must exactly start at the 8kiB boundary otherwise the A64 will not be able to correctly load and execute it. This partition also must not have a file system as the A64's primary image loader (PIL) cannot read file systems.
+
+If a *mount point* has been providen, WIC adds the partition to `/etc/fstab` automatically. Mount options for the file system is set to *defaults*. You can specify different mount options by adding the `--fsoptions "<mount options>"` to the list of parameters. `<mount options>` is a free-from string and must be enclosed in quotes. WIC copies the string verbatim into `/etc/fstab`.
+
+
+
+## Hardware configuration
+
+### I2C Bus
+
+The Linux i2c-tools package is installed on the system and the tools can be used to examine the i2c buses, probe devices as well as read and write registers of connected i2c devices.
+
+There is only one active i2c bus on the system which is accessible through the `/dev/i2c-3` device:
+
+```
+root@tswp:~# i2cdetect -l
+i2c-0   i2c             30a20000.i2c                            I2C adapter
+i2c-1   i2c             30a30000.i2c                            I2C adapter
+i2c-2   i2c             30a40000.i2c                            I2C adapter
+i2c-3   i2c             30a50000.i2c                            I2C adapter
+```
+
+I2C bus `i2c-0` is on the SoM. The other three I2C buses are on the Verdin Development board.
+
+To list the devices on the `i2c-0` bus:
+
+```
+root@tswp:~# i2cdetect 0
+WARNING! This program can confuse your I2C bus, cause data loss and worse!
+I will probe file /dev/i2c-0.
+I will probe address range 0x08-0x77.
+Continue? [Y/n] 
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:                         -- -- -- -- -- -- -- -- 
+10: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- UU -- -- -- -- -- -- -- -- -- -- 
+30: -- -- UU -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- -- -- -- -- -- UU -- -- -- -- -- -- 
+50: UU -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+```
+
+The connected devices are at these addresses:
+
+* 0x25 - NXP PCA9450b Power Management IC (PMIC)
+* 0x32 - Epson RX8130 Real Time Clock (RTC)
+* 0x49 - TI ADS1015 Analog/Digital Converter (ADC)
+* 0x50 - ST 24C02 EEPROM on MIPI DSI Display Adapter
+
+List of devices connected to the `i2c-1` bus:
+
+```
+root@tswp:~# i2cdetect 1
+WARNING! This program can confuse your I2C bus, cause data loss and worse!
+I will probe file /dev/i2c-1.
+I will probe address range 0x08-0x77.
+Continue? [Y/n] 
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:                         -- -- -- -- -- -- -- -- 
+10: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+```
+
+There are no devices connected to the `i2c-1` bus.
+
+```
+root@tswp:~# i2cdetect 2
+WARNING! This program can confuse your I2C bus, cause data loss and worse!
+I will probe file /dev/i2c-2.
+I will probe address range 0x08-0x77.
+Continue? [Y/n] 
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:                         -- -- -- -- -- -- -- -- 
+10: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+```
+
+There are no devices connected to the `i2c-1` bus.
+
+```
+root@tswp:~# i2cdetect 3
+WARNING! This program can confuse your I2C bus, cause data loss and worse!
+I will probe file /dev/i2c-3.
+I will probe address range 0x08-0x77.
+Continue? [Y/n] 
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:                         -- -- -- -- -- -- -- -- 
+10: -- -- -- -- -- -- -- -- -- -- UU -- -- -- -- -- 
+20: -- UU -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: UU -- -- -- -- -- -- -- UU UU -- -- -- -- -- UU 
+50: -- -- -- -- -- -- -- UU -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+```
+
+The connected devices are at these addresses:
+
+* 0x1a - Nuvoton NAU8822 Audio Codec
+* 0x21 - NXP PCAL6416 GPIO Expander
+* 0x2c - TI SN65DSI84 LVDS Bridge (only if enabled)
+* 0x40 - TI INA219 Hardware Monitor
+* 0x48 - Lontium LT8912B HDMI Bridge
+* 0x49 - Unknown
+* 0x4f - TI TMP75C Temperature Sensor
+* 0x50 - ST 24C02 EEPROM on MIPI DSI Display adapter (only if enabled)
+* 0x57 - ST 24C02 EEPROM on Carrier Board
+
+When the `i2c-detect` tool shows `UU` instead of the address it indicates that device probing was skipped because a kernel driver is currently controlling the device.
+
+
+
+## Root File System Configuration
+
+The recipes in `meta-thayerscale-distro\recipes-core\images` define various configurations for the target root file system by selecting what software packages are installed.
+
+The recipes for the images in the directory are:
+
+* `core-image-weighpoint-dev.bb`: Development image for WeighPoint device
+* `core-image-weighpoint-prd.bb`: Production image for WeighPoint device
+
+These are the image recipes that are built by the Yocto Project build system either by using the build script or by directly invoking Bitbake with the image name.
+
+Production and development images include a base configuration file that contains settings and software packages that are common between them:
+
+* `core-image-weighpoint-base.inc`: Common configuration for WeighPoint image
+
+All base image include files include a common configuration for Thayer Scale images:
+
+* `core-image-thayerscale-base.inc`: Common configuration for Thayer Scale images
+
+To add software packages to the development and production images use the following variables that are defined by the image recipes:
+
+* Image `core-image-weighpoint-dev.bb`: `IMAGE_INSTALL_WEIGHPOINT_DEV`
+* Image `core-image-weighpoint-prd.bb`: `IMAGE_INSTALL_WEIGHPOINT_PRD`
+
+To add software packages to development and production images alike you can use these variables defined by the include files:
+
+* Include file `core-image-weighpoint-base.inc`: `IMAGE_INSTALL_WEIGHPOINT`
+
+
+
+## Package Management
+
+The build system assembles the root file system using the Red Hat Package Manager (RPM). The RPM package manager is also installed on the target's root file system for package maintenance.
+
+### Querying Installed Packages
+
+To query the package database for all installed packages use:
+
+```
+root@tswp:~# rpm -qa
+busybox-udhcpc-1.35.0-r0.armv8a
+ldconfig-2.36-r0.armv8a
+update-alternatives-opkg-0.5.0-r0.armv8a
+libc6-2.36-r0.armv8a
+busybox-1.35.0-r0.armv8a
+kernel-5.15.40-0+git.eb8d060d4360-5.15.40+git0+eb8d060d43-r0.verdin_imx8mm
+libz1-1.2.12-r0.armv8a
+libgcc1-12.2.0-r0.armv8a
+libstdc++6-12.2.0-r0.armv8a
+libsmartcols1-2.38.1-r0.armv8a
+libblkid1-2.38.1-r0.armv8a
+update-rc.d-0.8-r0.noarch
+kernel-module-x-tables-5.15.40-0+git.eb8d060d4360-5.15.40+git0+eb8d060d43-r0.verdin_imx8mm
+
+[output shortened]
+```
+
+The packages are listed in order of the package hashes. To list them alphabetically:
+
+```
+root@tswp:~# rpm -qa | sort
+acl-2.3.1-r0.armv8a
+acl-dev-2.3.1-r0.armv8a
+adwaita-icon-theme-symbolic-42.0-r0.noarch
+alsa-conf-1.2.7.2-r0.armv8a_mx8mm
+alsa-state-0.2.0-r5.verdin_imx8mm
+alsa-state-dev-0.2.0-r5.verdin_imx8mm
+alsa-states-0.2.0-r5.verdin_imx8mm
+alsa-topology-conf-1.2.5.1-r0.noarch
+alsa-ucm-conf-1.2.7.2-r0.noarch
+alsa-utils-1.2.7-r0.armv8a_mx8mm
+alsa-utils-aconnect-1.2.7-r0.armv8a_mx8mm
+alsa-utils-alsactl-1.2.7-r0.armv8a_mx8mm
+alsa-utils-alsaloop-1.2.7-r0.armv8a_mx8mm
+alsa-utils-alsamixer-1.2.7-r0.armv8a_mx8mm
+
+[output shortened]
+```
+
+To look for a package containing a certain string:
+
+```
+root@tswp:~# rpm -qa | grep base | sort                                                                                                    
+base-files-3.0.14-r89.verdin_imx8mm
+base-files-dev-3.0.14-r89.verdin_imx8mm
+base-passwd-3.5.52-r0.armv8a
+base-passwd-dev-3.5.52-r0.armv8a
+gstreamer1.0-plugins-base-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-adder-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-alsa-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-app-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-apps-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-audioconvert-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-audiomixer-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-audiorate-1.20.0.imx-r0.armv8a_mx8mm
+gstreamer1.0-plugins-base-audioresample-1.20.0.imx-r0.armv8a_mx8mm
+
+[output shortened]
+```
+
+
+### Installing Packages
+
+Packages can be installed locally using their RPM package file (ending in .rpm). A package file can be copied to the target using sftp. The RPM package manager does not download from a remote server. In fact, it does not have the capability to do so.
+
+For example, to install the `xz-doc` package use sftp to copy it over the network. The package file is `build/deploy/rpm/armv8a/xz-doc-5.2.6-r0.armv8a.rpm`.
+
+On the target system execute:
+
+```
+root@tswp:~# rpm -qa | grep xz                                                                                                             
+xz-5.2.6-r0.armv8a
+xz-dev-5.2.6-r0.armv8a
+root@tswp:~# rpm -i xz-doc-5.2.6-r0.armv8a.rpm
+root@tswp:~# rpm -qa | grep xz
+xz-5.2.6-r0.armv8a
+xz-dev-5.2.6-r0.armv8a
+xz-doc-5.2.6-r0.armv8a.rpm
+```
+
+For illustration purposes the first command lists all packages that have `xz` in their name. The second command installs the package and the third validates the installation.
+
+
+### Removing Installed Packages
+
+Installed packages can be removed from the system using the `rpm -e <packagename>` syntax:
+
+```
+root@tswp:~# rpm -qa | grep xz
+xz-5.2.6-r0.armv8a
+xz-dev-5.2.6-r0.armv8a
+xz-doc-5.2.6-r0.armv8a.rpm
+root@tswp:~# rpm -e xz-doc                         
+root@tswp:~# rpm -qa | xz
+xz-5.2.6-r0.armv8a
+xz-dev-5.2.6-r0.armv8a
+```
+
+### Upgrading Installed Packages
+
+Installed packages can be upgraded using the `rpm -U <packagename>` syntax:
+
+```
+root@tswp:~# rpm -U xz-doc-5.2.6-r0.armv8a
+root@tswp:~# rpm -qa | grep xz
+xz-dev-5.2.6-r0.armv8a
+xz-doc-5.2.6-r0.armv8a
+xz-5.2.6-r0.armv8a
+```
+
+If the package is not yet installed, upgrading works the same as installing. If an older version of the package is installed, upgrading installs the new version provided with the package file. If the same version is already installed, upgrading is aborted. If a newer version is already installed, in which case it would be a downgrade, `rpm` aborts and asks to be restarted with the `-f` option to force the downgrade.
+
+
+
+## System Configuration
+
+### Media Automounting
+
+The system automatically mounts media block devices e.g. USB thumb drives.
+
+The mount points are: /media/sd`\<drive>\<partition>`
+
+The first `\<drive>` plugged into a USB port is `a`, the second drive plugged in is `b`, etc.
+
+The first `\<partition>` of a drive is 1, etc. However, only partitions with valid file systems are mounted. Valid file system types are ext2, ext3, ext4, fat, vfat.
+
+### Hardware Clocks
+
+Hardware clocks, also commonly referred to as real-time clocks (RTC), keep the "wall clock" time while the system is powered off and the kernel cannot maintain the system time. Hardware clock are powered from a battery so they keep running while the system is powered down. When the system boots the system time gets restored from the hardware clock.
+
+The Verdin SoM have a built-in hardware clock that is powered when the SoM is powere on. To maintain time while the SoM is powered off, 3V battery can power the RTC through pin 249 on the X0 SODIMM connector. This battery can be rechargeable, however the SoM does not provide a charging circuit. That must be added to the carrier board as the battery itself.
+
+The Verdin SoM restores the system time from the RTC on bootup. The RTC is updated automatically from the system time if the system has been updated, either manually or using network time.
+
+When the system is connected to a network and the Internet it sets its system time automatically from a time server using Network Time Protocol (NTP). Once the system time is set the RTCs are synchronized. The RTC time is always kept in UTC time zone. The system time can be set to a local time zone.
+
+System and hardware clocks can be controlled with the Linux command `timedatectl`. Simply invoking
+
+```
+root@tswp:~# timedatectl
+               Local time: Wed 2022-10-25 20:54:28 UTC
+           Universal time: Wed 2022-10-25 20:54:28 UTC
+                 RTC time: Wed 2022-10-25 20:54:23
+                Time zone: Universal (UTC, +0000)
+System clock synchronized: no
+              NTP service: active
+          RTC in local TZ: no
+```
+
+displays the current status of the system clock and the hardware clock. Using
+
+```
+root@tswp:~# timedatectl set-timezone "America/Los_Angeles"
+```
+
+sets the system timezone (in the example above the timezone is set to Pacific time):
+
+```
+root@tswp:~# timedatectl
+               Local time: Wed 2022-10-25 14:06:28 PDT
+           Universal time: Wed 2022-10-25 21:06:28 UTC
+                 RTC time: Wed 2022-10-25 21:06:24
+                Time zone: America/Los_Angeles (PDT, -0700)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+```
+
+Please note that changing the timezone only affects the system time. The time of the hardware clock remains in UTC. While the hardware clock can be set to a different timezone it is recommended to keep it at UTC.
+
+For list of timezones use:
+
+```
+root@tswp:~# timedatectl list-timezones
+Africa/Abidjan
+Africa/Algiers
+Africa/Bissau
+Africa/Cairo
+Africa/Casablanca
+[...]
+```
+
+If the Verdin module is not connected to a network and cannot obtain the time from a time server, date and time can be set manually:
+
+```
+root@tswp:~# timedatectl set-ntp false
+root@tswp:~# timedatectl set-time "2022-10-15 11:34:56"
+```
+
+The first command disables time NTP synchronization. As long as NTP synchronization is enabled, setting the time manually is diallowed.
+
+Hardware clocks can be manipulated directly using the `hwclock` command.
+
+The following reads the default hardware clock that is used to set the system time:
+
+```
+root@tswp:~# hwclock -r
+2022-10-25 14:14:51.107313-07:00
+```
+
+Please note that the output is adjusted for the local time zone. The clock itself maintains the time in UTC.
+
+To update the hardware clock with the current system time:
+
+```
+root@tswp:~# hwclock -w
+```
+
+To set the system time from the hardware clock:
+
+```
+root@tswp:~# hwclock -s
+```
+
+The `hwclock` command allows using a specific hardware clock device by specifying the `-f` parameter:
+
+```
+root@tswp:~# hwclock -r -f /dev/rtc0
+2022-103-25 14:22:43.983579-07:00
+```
+
+The `-f` parameter can be used with all `hwclock` subcommands: `-r`, `-w` and `-s`.
+
+
+
+## Application Development
+
+To add new applications to the build system two items are required:
+
+* Application Source Code
+* Application Build System Recipe
+
+The latter provides instructions to the build system on how to obtain, build, install and package the former. The place for the recipe is inside the build system in the `recipes-application` of the `meta-thayerscale-disto` layer. The application source code can reside pretty much anywhere and in any form that is supported by the Yocto Project build system. For active application development it is best to use a Git repository on Git server that the build system can access to download the sources from.
+
+Applications can be developed in essentially any programming language including interpreter and bytecode languages such as Python or Java.
+
+
+
+## Software Development Kit (SDK)
+
+This section describes how to use the Yocto Project build system to create a software development kit (SDK) only. The document [README-SDK](docs/README-SDK.md) explains the usage of the SDK.
+
+The SDK consists of two parts:
+
+* Development image for the target system
+* Development environment for the development host system
+
+You can build both pieces at once with the *build.sh* script:
+
+1. Change to the directory where you have cloned the repository into:
+```
+$ cd ~/thayer/verdin
+```
+
+2. Invoke the build script:
+
+```
+$ tools/build.sh
+```
+
+The script presents you with an interactive menu:
+
+```
+BUILDING DEVICE IMAGE
+=====================
+
+1) verdin-imx8mm
+2) verdin-imx8mp
+Please choose the machine to build for: 1
+
+1) core-image-tswp
+Please choose the image to build: 1
+
+1) production
+2) development
+3) sdk
+Please choose the image type to build: 3
+
+[...]
+```
+
+To build the SDK you have to select *sdk* as the image type. After you have entered the image type the script will first build the target image and then the SDK for the development host system. This might take quite some time in particular if this is the first time you are building an image. After the build has successfully finished the build system places the target imagre into the directory `build/deploy/images/<machine>` and the SDK installer into the directory `build/deploy/sdk`.
+
+The SDK installer is a self-contained shell script named `<distribution>-<host system>-<target image>-<target architecture>-toolchain-<version>.sh`:
+
+* `<distribution>` - the name of the distribution e.g. *tswp*
+* `<host system>` - the host system type the SDK is built for, always *glibc-X86_64*
+* `<target image`> - the name of the target image you have specified for building
+* `<target architecture>` - the CPU architecture of the target machine, for the i.MX8 Socs it is `armv8a`
+* `<version>` - SDK version number
+
+For distribution of an SDK you need to provide the following to your developers:
+
+* SDK installer as determined above e.g. `tswp-glibc-x86_64-core-image-tswp-dev-armv8a-toolchain-0.0.1.sh.
+* The document [README-SDK](README-SDK.md) with instructions for SDK usage.
+
+
+## Zephyr Build
+
+This section describes how to use the integrated Zephyr build system to create a Zephyr image. This is just an overview The document [README-ZEPHYR](docs/README-ZEPHYR.md) explains the setup and usage. Zephyr requires certain software packages to be installed on your host system to work correctly. Refer to the Zephyr Readme for details on how to install the required dependencies.
+
+The script `tools/zbuild.sh` automatically builds Zephyr images using the integrated Zephyr build environment in `zephyr`.
+
+### Building with the Zephyr Build Script
+
+The build script provides an interactive menu for configuring the build. Follow the instructions to start building with the build script.
+
+1. Change to the directory where you have cloned the repository into:
+
+```
+$ cd ~/thayer/verdin
+```
+
+2. Invoke the build script:
+
+```
+$ tools/zbuild.sh
+```
+
+The script presents you with an interactive menu:
+
+
+```
+BUILDING ZEPHYR IMAGE
+=====================
+
+1) verdin-imx8mm
+2) verdin-imx8mp
+Please choose the machine to build for: 1
+
+1) philosophers
+Please choose the image to build: 1
+
+Building Zephyr image...
+
+-- west build: making build dir /develop/projects/thayer/verdin/zephyr/zephyr/build pristine
+-- west build: generating a build system
+
+[...]
+
+[150/150] Linking C executable zephyr/zephyr.elf
+Memory region         Used Size  Region Size  %age Used
+             DDR:          0 GB        12 MB      0.00%
+           FLASH:       28090 B         2 MB      1.34%
+             RAM:       17368 B         2 MB      0.83%
+        IDT_LIST:          0 GB         2 KB      0.00%
+
+SUCCESS: Bulding complete.
+```
+
+*Note*: The machine `verdin-imx8mp` can execute the Zephyr image from different types of memory. For that machine the build script presents a choice of memory. Please refer to [README-ZEPHYR](docs/README-ZEPHYR.md) for details.
+
+*Note*: Currently the only choice for an image is one that builds a multi-threaded demo application included with Zephyr illustrating the educational thread lock example *Dining Philosophers*.
+
+The Zephyr image is copied into the machine's deployment directory of the Yocto Project build environment: `build/deploy/images/<machine>`. When running a Yocto Project build the Zephyr image (if present) gets automatically integrated into the root file system of the Yocto Project image. Hence, if you created a new Zephyr image you will need to create a new Yocto Project image for the same target machine.

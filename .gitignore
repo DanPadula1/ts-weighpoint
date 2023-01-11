@@ -1,0 +1,38 @@
+# The following directories in the build directory contain a lot of generated data
+# when a build is run locally. Let's exclude them so that they are not added by
+# accident when using 'git add .'
+
+# Yocto Projet Build Output
+build/downloads
+build/sstate-cache
+build/tmp
+build/cache
+build/conf/sanity_info
+build/bitbake.log
+build/bitbake.lock
+build/locked-sigs.inc
+build/buildhistory
+
+build/deploy/*
+!build/deploy/keys/
+
+# Exclude any BitBake log files
+build/*.log
+
+# When devtool is used it creates a workspace directory that we do not want
+# to be committed to git either.
+build/workspace
+
+# Ignore any backup files
+*.bak
+*.swp
+
+# Ignore in-place build files
+**/oe-logs
+**/oe-workdir
+
+# Zephyr Build Output
+zephyr/build
+
+# Ignore PDF
+*.pdf
