@@ -57,8 +57,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
 -   [Application Development](#application-development)
 -   [Software Development Kit (SDK)](#software-development-kit-sdk)
 -   [Zephyr Build](#zephyr-build)
-    -   [Building with the Zephyr Build
-        Script](#building-with-the-zephyr-build-script)
+    -   [Building with the Zephyr Build Script](#building-with-the-zephyr-build-script)
 
 
 ## History
@@ -67,6 +66,7 @@ Version     | Date       | Author             | Description
 ----------- | ---------- | ------------------ | -------------------------------------------
 1.0         | 2022/10/25 | Rudolf J Streif    | Initial Version
 1.1         | 2023/01/10 | Rudolf J Streif    | Restructured Layout
+1.2         | 2023/01/11 | Rudolf J Streif    | Added TEZI Section
 
 
 
@@ -259,7 +259,7 @@ A build is configured by providing a target system or target machine, a target i
   * `verdin-imx8mp` - Toradex Verdin IMX8MP SoM with NXP i.MX8 M Plus SoC
 
 * Target Image
-  * `core-image-tswp` - Image for WeighPoint system
+  * `core-image-weighpoint` - Image for WeighPoint system
 
 * Target Image Type
   * `production` - Image for production deployment
@@ -296,7 +296,7 @@ BUILDING DEVICE IMAGE
 2) verdin-imx8mp
 Please choose the machine to build for: 1
 
-1) core-image-tswp
+1) core-image-weighpoint
 Please choose the image to build: 1
 
 1) production
@@ -431,7 +431,7 @@ Bootargs: root=PARTUUID=8a26eda4-02 ro rootwait console=tty1 console=ttymxc2,115
 Starting kernel ...
 
 [    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
-[    0.000000] Linux version 5.15.40-0+git.eb8d060d4360 (oe-user@oe-host) (aarch64-tswp-linux-gcc (GCC) 12.2.0, GNU ld (GNU Binutils) 2.392
+[    0.000000] Linux version 5.15.40-0+git.eb8d060d4360 (oe-user@oe-host) (aarch64-weighpoint-linux-gcc (GCC) 12.2.0, GNU ld (GNU Binutils) 2.392
 [    0.000000] Machine model: Toradex Verdin iMX8M Plus on Verdin Development Board
 [    0.000000] efi: UEFI not found.
 [    0.000000] earlycon: ec_imx6q0 at MMIO 0x0000000030880000 (options '')
@@ -439,7 +439,7 @@ Starting kernel ...
 
 [...]
 
-tswp login:
+weighpoint login:
 ```
 
 ### Logging In
@@ -487,8 +487,8 @@ Use a serial terminal program such as `screen` or `minicom` to connect to the de
 
 ```
 $ screen /dev/ttyUSB3 115200
-tswp login: root
-root@tswp:~#
+weighpoint login: root
+root@weighpoint:~#
 ```
 
 There is no password for `root`.
@@ -533,8 +533,8 @@ In this example the adapter is attached to `/dev/ttyUSB0`. Use a serial terminal
 
 ```
 $ screen /dev/ttyUSB0 115200
-tswp login: root
-root@tswp:~#
+weighpoint login: root
+root@weighpoint:~#
 ```
 
 There is no password for `root`.
@@ -543,11 +543,11 @@ To exit `screen` type `CTRL-A K` and then `y`.
 
 #### Logging in via SSH
 
-The device is configured to obtain an IP address via DHCP using the wired Ethernet port. The device identifies itself as `tswp` to the DHCP server. To determine if the server resolves the address correctly you can ping the device:
+The device is configured to obtain an IP address via DHCP using the wired Ethernet port. The device identifies itself as `weighpoint` to the DHCP server. To determine if the server resolves the address correctly you can ping the device:
 
 ```
-$ ping tswp
-PING tswp (192.168.4.167) 56(84) bytes of data.
+$ ping weighpoint
+PING weighpoint (192.168.4.167) 56(84) bytes of data.
 64 bytes from 192.168.4.167: icmp_seq=1 ttl=64 time=1.46 ms
 64 bytes from 192.168.4.167: icmp_seq=2 ttl=64 time=1.44 ms
 64 bytes from 192.168.4.167: icmp_seq=3 ttl=64 time=1.47 ms
@@ -660,7 +660,7 @@ To use WiFi you need to either have a Verdin module with WiFi or a USB WiFi adap
 To obtain a list of wireless networks in range use:
 
 ```
-root@tswp:~# nmcli d wifi
+root@weighpoint:~# nmcli d wifi
 IN-USE  SSID                   MODE   CHAN  RATE        SIGNAL  BARS  SECURITY
         IBEETO-HQ-ADMIN        Infra  1     405 Mbit/s  95      ****  WPA2     
 *       IBEETO-HQ-ENG          Infra  1     405 Mbit/s  94      ****  WPA2     
@@ -681,7 +681,7 @@ The wireless networks are listed in order of signal strength. If the device is c
 To connect to a wireless network use `nmcli d wifi connect <ssid> password <secret>`:
 
 ```
-root@tswp:~# nmcli d wifi connect IBEETO-HQ-ENG password <secret>
+root@weighpoint:~# nmcli d wifi connect IBEETO-HQ-ENG password <secret>
 IPv6: ADDRCONF(NETDEV_UP): mlan0: link is not ready
 mwifiex_sdio mmc0:0001:1: info: trying to associate to 'IBEETO-HQ-ENG' bssid f0:9f:c2:3a:ed:df
 mwifiex_sdio mmc0:0001:1: info: associated to bssid f0:9f:c2:3a:ed:df successfully
@@ -701,7 +701,7 @@ Verdin modules with WiFi support also provide Bluetooth.
 The module attaches to the BlueZ Bluetooth stack via `hci0` on startup:
 
 ```
-root@tswp:~# hciconfig
+root@weighpoint:~# hciconfig
 hci0:   Type: Primary  Bus: SDIO
         BD Address: 48:E7:DA:FE:EF:56  ACL MTU: 1021:7  SCO MTU: 120:6
         DOWN 
@@ -712,7 +712,7 @@ hci0:   Type: Primary  Bus: SDIO
 The utility `bluetoothctl` can be used to control BlueZ from the command line. The example scans for nearby Bluetooth devices, discoveres a *Lenovo YOGA Mouse*, and connects to it:
 
 ```
-root@tswp:~# bluetoothctl
+root@weighpoint:~# bluetoothctl
 Agent registered
 [CHG] Controller 48:E7:DA:FE:EF:56 Pairable: yes
 [bluetooth]# pairable on
@@ -822,7 +822,7 @@ Changing F2:6A:3E:3D:5B:EA trust succeeded
 
 The build system automatically creates complete images for the boot medium. The boot medium can either be a SD card that is plugged into the SD card socket of the Verdin Development Board (or other carrier board if equipped with a SD card slot) or the on-board eMMC. The storage space on the boot medium is divided into several partitions. The partition layout is defined by configuration files in the directory `meta-thayerscale-bsp/wic`.
 
-These files are processed by the  *Openembedded Image Creator (WIC)*. What configuration file WIC uses to create the boot medium is determined by the variable `WKS_FILE`. This variable is commonly set in a machine configuration file. However, it can also be set in `build/conf/local.conf`. For example `tswp-verdin-image.wks.in` contains the configuration for WeighPoint systems:
+These files are processed by the  *Openembedded Image Creator (WIC)*. What configuration file WIC uses to create the boot medium is determined by the variable `WKS_FILE`. This variable is commonly set in a machine configuration file. However, it can also be set in `build/conf/local.conf`. For example `weighpoint-verdin-image.wks.in` contains the configuration for WeighPoint systems:
 
 ```
 [tbd]
@@ -861,7 +861,7 @@ The Linux i2c-tools package is installed on the system and the tools can be used
 There is only one active i2c bus on the system which is accessible through the `/dev/i2c-3` device:
 
 ```
-root@tswp:~# i2cdetect -l
+root@weighpoint:~# i2cdetect -l
 i2c-0   i2c             30a20000.i2c                            I2C adapter
 i2c-1   i2c             30a30000.i2c                            I2C adapter
 i2c-2   i2c             30a40000.i2c                            I2C adapter
@@ -873,7 +873,7 @@ I2C bus `i2c-0` is on the SoM. The other three I2C buses are on the Verdin Devel
 To list the devices on the `i2c-0` bus:
 
 ```
-root@tswp:~# i2cdetect 0
+root@weighpoint:~# i2cdetect 0
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-0.
 I will probe address range 0x08-0x77.
@@ -899,7 +899,7 @@ The connected devices are at these addresses:
 List of devices connected to the `i2c-1` bus:
 
 ```
-root@tswp:~# i2cdetect 1
+root@weighpoint:~# i2cdetect 1
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-1.
 I will probe address range 0x08-0x77.
@@ -918,7 +918,7 @@ Continue? [Y/n]
 There are no devices connected to the `i2c-1` bus.
 
 ```
-root@tswp:~# i2cdetect 2
+root@weighpoint:~# i2cdetect 2
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-2.
 I will probe address range 0x08-0x77.
@@ -937,7 +937,7 @@ Continue? [Y/n]
 There are no devices connected to the `i2c-1` bus.
 
 ```
-root@tswp:~# i2cdetect 3
+root@weighpoint:~# i2cdetect 3
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-3.
 I will probe address range 0x08-0x77.
@@ -1008,7 +1008,7 @@ The build system assembles the root file system using the Red Hat Package Manage
 To query the package database for all installed packages use:
 
 ```
-root@tswp:~# rpm -qa
+root@weighpoint:~# rpm -qa
 busybox-udhcpc-1.35.0-r0.armv8a
 ldconfig-2.36-r0.armv8a
 update-alternatives-opkg-0.5.0-r0.armv8a
@@ -1029,7 +1029,7 @@ kernel-module-x-tables-5.15.40-0+git.eb8d060d4360-5.15.40+git0+eb8d060d43-r0.ver
 The packages are listed in order of the package hashes. To list them alphabetically:
 
 ```
-root@tswp:~# rpm -qa | sort
+root@weighpoint:~# rpm -qa | sort
 acl-2.3.1-r0.armv8a
 acl-dev-2.3.1-r0.armv8a
 adwaita-icon-theme-symbolic-42.0-r0.noarch
@@ -1051,7 +1051,7 @@ alsa-utils-alsamixer-1.2.7-r0.armv8a_mx8mm
 To look for a package containing a certain string:
 
 ```
-root@tswp:~# rpm -qa | grep base | sort                                                                                                    
+root@weighpoint:~# rpm -qa | grep base | sort                                                                                                    
 base-files-3.0.14-r89.verdin_imx8mm
 base-files-dev-3.0.14-r89.verdin_imx8mm
 base-passwd-3.5.52-r0.armv8a
@@ -1079,11 +1079,11 @@ For example, to install the `xz-doc` package use sftp to copy it over the networ
 On the target system execute:
 
 ```
-root@tswp:~# rpm -qa | grep xz                                                                                                             
+root@weighpoint:~# rpm -qa | grep xz                                                                                                             
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
-root@tswp:~# rpm -i xz-doc-5.2.6-r0.armv8a.rpm
-root@tswp:~# rpm -qa | grep xz
+root@weighpoint:~# rpm -i xz-doc-5.2.6-r0.armv8a.rpm
+root@weighpoint:~# rpm -qa | grep xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a.rpm
@@ -1097,12 +1097,12 @@ For illustration purposes the first command lists all packages that have `xz` in
 Installed packages can be removed from the system using the `rpm -e <packagename>` syntax:
 
 ```
-root@tswp:~# rpm -qa | grep xz
+root@weighpoint:~# rpm -qa | grep xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a.rpm
-root@tswp:~# rpm -e xz-doc                         
-root@tswp:~# rpm -qa | xz
+root@weighpoint:~# rpm -e xz-doc                         
+root@weighpoint:~# rpm -qa | xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 ```
@@ -1112,8 +1112,8 @@ xz-dev-5.2.6-r0.armv8a
 Installed packages can be upgraded using the `rpm -U <packagename>` syntax:
 
 ```
-root@tswp:~# rpm -U xz-doc-5.2.6-r0.armv8a
-root@tswp:~# rpm -qa | grep xz
+root@weighpoint:~# rpm -U xz-doc-5.2.6-r0.armv8a
+root@weighpoint:~# rpm -qa | grep xz
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a
 xz-5.2.6-r0.armv8a
@@ -1148,7 +1148,7 @@ When the system is connected to a network and the Internet it sets its system ti
 System and hardware clocks can be controlled with the Linux command `timedatectl`. Simply invoking
 
 ```
-root@tswp:~# timedatectl
+root@weighpoint:~# timedatectl
                Local time: Wed 2022-10-25 20:54:28 UTC
            Universal time: Wed 2022-10-25 20:54:28 UTC
                  RTC time: Wed 2022-10-25 20:54:23
@@ -1161,13 +1161,13 @@ System clock synchronized: no
 displays the current status of the system clock and the hardware clock. Using
 
 ```
-root@tswp:~# timedatectl set-timezone "America/Los_Angeles"
+root@weighpoint:~# timedatectl set-timezone "America/Los_Angeles"
 ```
 
 sets the system timezone (in the example above the timezone is set to Pacific time):
 
 ```
-root@tswp:~# timedatectl
+root@weighpoint:~# timedatectl
                Local time: Wed 2022-10-25 14:06:28 PDT
            Universal time: Wed 2022-10-25 21:06:28 UTC
                  RTC time: Wed 2022-10-25 21:06:24
@@ -1182,7 +1182,7 @@ Please note that changing the timezone only affects the system time. The time of
 For list of timezones use:
 
 ```
-root@tswp:~# timedatectl list-timezones
+root@weighpoint:~# timedatectl list-timezones
 Africa/Abidjan
 Africa/Algiers
 Africa/Bissau
@@ -1194,8 +1194,8 @@ Africa/Casablanca
 If the Verdin module is not connected to a network and cannot obtain the time from a time server, date and time can be set manually:
 
 ```
-root@tswp:~# timedatectl set-ntp false
-root@tswp:~# timedatectl set-time "2022-10-15 11:34:56"
+root@weighpoint:~# timedatectl set-ntp false
+root@weighpoint:~# timedatectl set-time "2022-10-15 11:34:56"
 ```
 
 The first command disables time NTP synchronization. As long as NTP synchronization is enabled, setting the time manually is diallowed.
@@ -1205,7 +1205,7 @@ Hardware clocks can be manipulated directly using the `hwclock` command.
 The following reads the default hardware clock that is used to set the system time:
 
 ```
-root@tswp:~# hwclock -r
+root@weighpoint:~# hwclock -r
 2022-10-25 14:14:51.107313-07:00
 ```
 
@@ -1214,19 +1214,19 @@ Please note that the output is adjusted for the local time zone. The clock itsel
 To update the hardware clock with the current system time:
 
 ```
-root@tswp:~# hwclock -w
+root@weighpoint:~# hwclock -w
 ```
 
 To set the system time from the hardware clock:
 
 ```
-root@tswp:~# hwclock -s
+root@weighpoint:~# hwclock -s
 ```
 
 The `hwclock` command allows using a specific hardware clock device by specifying the `-f` parameter:
 
 ```
-root@tswp:~# hwclock -r -f /dev/rtc0
+root@weighpoint:~# hwclock -r -f /dev/rtc0
 2022-103-25 14:22:43.983579-07:00
 ```
 
@@ -1279,7 +1279,7 @@ BUILDING DEVICE IMAGE
 2) verdin-imx8mp
 Please choose the machine to build for: 1
 
-1) core-image-tswp
+1) core-image-weighpoint
 Please choose the image to build: 1
 
 1) production
@@ -1294,7 +1294,7 @@ To build the SDK you have to select *sdk* as the image type. After you have ente
 
 The SDK installer is a self-contained shell script named `<distribution>-<host system>-<target image>-<target architecture>-toolchain-<version>.sh`:
 
-* `<distribution>` - the name of the distribution e.g. *tswp*
+* `<distribution>` - the name of the distribution e.g. *weighpoint*
 * `<host system>` - the host system type the SDK is built for, always *glibc-X86_64*
 * `<target image`> - the name of the target image you have specified for building
 * `<target architecture>` - the CPU architecture of the target machine, for the i.MX8 Socs it is `armv8a`
@@ -1302,8 +1302,76 @@ The SDK installer is a self-contained shell script named `<distribution>-<host s
 
 For distribution of an SDK you need to provide the following to your developers:
 
-* SDK installer as determined above e.g. `tswp-glibc-x86_64-core-image-tswp-dev-armv8a-toolchain-0.0.1.sh.
+* SDK installer as determined above e.g. `weighpoint-glibc-x86_64-core-image-weighpoint-dev-armv8a-toolchain-0.0.1.sh.
 * The document [README-SDK](README-SDK.md) with instructions for SDK usage.
+
+
+## Toradex Easy Installer (TEZI)
+
+Toradex Easy Installer (TEZI) is a small Linux system that can run entirely in RAM so that the internal flash (eMMC) can be erased, repartioned, formatted, and written. All Toradex modules have TEZI preinstalled on their internal flash memory. They boot TEZI by default. TEZI presents itself with a user interface through which images can be selected and written to the internal flash. Once the internal flash has been written with a new image, the module will then boot that image and TEZI is no longer available.
+
+TEZI shows its user interface on a connected display. Alternatively, `vncviewer` can be used. VNC is a network protocol and the TEZI VNC server can either be accessed over an Ethernet network or via USB network.
+
+USB network is typically simpler as it just involves connecting the module to a host computer, Linux or Windows, using a USB cable. On the Verdin development board it is the USB-C connector X34 which connects to the NXP i.MX8's USB OTG port. Typically Linux and Windows systems have the necessary network-over-USB software installed. The module's IP address is set to `192.168.11.1` and the host computer will have the IP address `192.168.11.2`.
+
+On Linux system start VNC viewer with:
+
+```
+vncviewer 192.168.11.1
+```
+
+to show the TEZI screen:
+
+![ibeeto](artwork/tezi-0.png "TEZI")
+
+The purpose of TEZI is to simplify installing of custom images on the internal flash. Since the flash is soldered onto the module it cannot be preprogrammed anymore using a flash programmers as it is common for high-volume production. Therefore Toradex preprograms the module's internal flash with TEZI.
+
+
+### Installing Images with TEZI
+
+TEZI can install from network servers or from USB drives. If the module is connected to a network with Internet access, TEZI will search the preconfigured Toradex servers for images and show them.
+
+A USB drive can be plugged into any of the USB ports. TEZI will recognize it and search it for TEZI-compliant images. If it finds any it will add them to the list:
+
+![ibeeto](artwork/tezi-1.png "TEZI Images")
+
+Network feeds can be enabled/disabled by clicking on the `Feeds (f)` button in the user interface.
+
+A USB drive can contain any number of TEZI images. TEZI reads the meta data and displays them in its list.
+
+To install an image simply select it from the list and click on the `Install (i)` button. Installing an image will erase all data that is on the internal flash. TEZI displays a warning message:
+
+![ibeeto](artwork/tezi-2.png "TEZI Images")
+
+After confirming installation, a license page is shown:
+
+![ibeeto](artwork/tezi-3.png "TEZI Images")
+
+After accepting the license the installation begins:
+
+![ibeeto](artwork/tezi-4.png "TEZI Images")
+
+During the installation TEZI will display a slide show. Do not turn off the moodule. It will result in a corrupted system as the installation of the new image has not completed but TEZI has been erased already. Once the installation is complete TEZI presents a choice to power off the modulue, reboot it or return to TEZI itself.
+
+![ibeeto](artwork/tezi-5.png "TEZI Images")
+
+Rebooting the module or powering it off and powering it on again will then boot the installed image.
+
+### Preparing a USB Drive with TEZI Images
+
+The build system automatically creates TEZI images. TEZI images are nothing more than *tar* archives that contain the actual image binaries and meta data.
+
+Weighpoint TEZI images are named `core-image-weighpoint-<use>-<module>-<timestamp>-Tezi_1.0.tar`, where:
+
+* `<use>` is either `prd` for production image or `dev` for development image
+* `<module>` is either `verdin-imx8mm` for Verdin IMX8M Mini or `verdin-imx8mp` for Verdin IMX8M Plus
+* `<timestamp>` is the date and time when the image was created
+
+The *tar* archives have to extracted for TEZI to be able to use them. Linux and Windows system can extract the archives by double-clicking on them. As destination choose the USB inserted into your computer. Make sure that you keep the archives directory structure including the toplevel directory.
+
+### Restoring TEZI
+
+It is possible to restore TEZI on a module whose flash has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: 
 
 
 ## Zephyr Build
