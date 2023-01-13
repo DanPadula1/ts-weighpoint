@@ -1,0 +1,7 @@
+{ 
+ "config_format": 1, 
+ "images": [ 
+   "tswp-dev/image.json",
+   "tswp-prd/image.json"
+ ] 
+}

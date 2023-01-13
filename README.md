@@ -56,6 +56,11 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Hardware Clocks](#hardware-clocks)
 -   [Application Development](#application-development)
 -   [Software Development Kit (SDK)](#software-development-kit-sdk)
+-   [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
+    -   [Installing Images with TEZI](#installing-images-with-tezi)
+    -   [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
+    -   [Restoring TEZI](#restoring-tezi)
+    -   [Image Feeds](#image-feeds)
 -   [Zephyr Build](#zephyr-build)
     -   [Building with the Zephyr Build Script](#building-with-the-zephyr-build-script)
 
@@ -67,6 +72,7 @@ Version     | Date       | Author             | Description
 1.0         | 2022/10/25 | Rudolf J Streif    | Initial Version
 1.1         | 2023/01/10 | Rudolf J Streif    | Restructured Layout
 1.2         | 2023/01/11 | Rudolf J Streif    | Added TEZI Section
+1.3         | 2023/01/13 | Rudolf J Streif    | Added TEZI Server
 
 
 
@@ -1322,7 +1328,7 @@ vncviewer 192.168.11.1
 
 to show the TEZI screen:
 
-![ibeeto](artwork/tezi-0.png "TEZI")
+![TEZI](artwork/tezi-0.png "TEZI")
 
 The purpose of TEZI is to simplify installing of custom images on the internal flash. Since the flash is soldered onto the module it cannot be preprogrammed anymore using a flash programmers as it is common for high-volume production. Therefore Toradex preprograms the module's internal flash with TEZI.
 
@@ -1333,7 +1339,7 @@ TEZI can install from network servers or from USB drives. If the module is conne
 
 A USB drive can be plugged into any of the USB ports. TEZI will recognize it and search it for TEZI-compliant images. If it finds any it will add them to the list:
 
-![ibeeto](artwork/tezi-1.png "TEZI Images")
+![TEZI Images](artwork/tezi-1.png "TEZI Images")
 
 Network feeds can be enabled/disabled by clicking on the `Feeds (f)` button in the user interface.
 
@@ -1341,19 +1347,19 @@ A USB drive can contain any number of TEZI images. TEZI reads the meta data and 
 
 To install an image simply select it from the list and click on the `Install (i)` button. Installing an image will erase all data that is on the internal flash. TEZI displays a warning message:
 
-![ibeeto](artwork/tezi-2.png "TEZI Images")
+![TEZI Images](artwork/tezi-2.png "TEZI Images")
 
 After confirming installation, a license page is shown:
 
-![ibeeto](artwork/tezi-3.png "TEZI Images")
+![TEZI Images](artwork/tezi-3.png "TEZI Images")
 
 After accepting the license the installation begins:
 
-![ibeeto](artwork/tezi-4.png "TEZI Images")
+![TEZI Images](artwork/tezi-4.png "TEZI Images")
 
 During the installation TEZI will display a slide show. Do not turn off the moodule. It will result in a corrupted system as the installation of the new image has not completed but TEZI has been erased already. Once the installation is complete TEZI presents a choice to power off the modulue, reboot it or return to TEZI itself.
 
-![ibeeto](artwork/tezi-5.png "TEZI Images")
+![TEZI Images](artwork/tezi-5.png "TEZI Images")
 
 Rebooting the module or powering it off and powering it on again will then boot the installed image.
 
@@ -1371,7 +1377,146 @@ The *tar* archives have to extracted for TEZI to be able to use them. Linux and 
 
 ### Restoring TEZI
 
-It is possible to restore TEZI on a module whose flash has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: 
+It is possible to restore TEZI on a module whose flash has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: [Loading Toradex Easy Installer](https://developer.toradex.com/easy-installer/toradex-easy-installer/loading-toradex-easy-installer/).
+
+### Image Feeds
+
+TEZI fetches images over the network from *image feeds*. Image feeds are sets of images that are provided for download by a web server. The default configuration of TEZI includes URLs to the Toradex image feeds. If the module is connected to a network and through that network has access to the Internet a list of images provided by the Toradex image feeds is shown.
+
+It is possible to set up your own image feeds from a web server on a local network. Any web server can be used for this task. For these instructions we use the [NGINX](https://www.nginx.com/). NGINX (pronounced "engine x") is an open-source lightweight web server that is included with virtually all Linux distributions.
+
+Configuration details for NGINX can be found on the web. The main configuration file is called `nginx.conf` and on Linux systems is typically located in `/etc/nginx`. Since TEZI uses *http* protocol for accessing image feeds the `http` section in the NGINX configuration file sets up the NGINX http server (it is actually *servers* as NGINX supports virtual hosting running multiple servers at the same time). Each server has its own `server {...}` section in the configuration file withing the `http {...}` section:
+
+```
+    server {
+        listen       80;
+        listen       [::]:80;
+        server_name  _;
+        root         /usr/share/nginx/html;
+
+        # Load configuration files for the default server block.
+        include /etc/nginx/default.d/*.conf;
+
+        error_page 404 /404.html;
+        location = /404.html {
+        }
+
+        error_page 500 502 503 504 /50x.html;
+        location = /50x.html {
+        }
+    }
+```
+
+The above section shows the default settings after installing NGINX on a typical Linux system. The following variables are the most important:
+
+* `server_name`: By default this variable is set to `_`. This allows the web server to run but it will only serve files to clients that are running on the same host as itself. Change this to the actual host name of the server.
+* `root`: This field contains the path to the root directory from where the web server serves the files. In this directory the files for the TEZI image feeds are copied.
+
+*Note:* Your network's DNS server needs to be able to resolve the host name to an IP address. You can check this by *pinging* the server from another system on the same network:
+
+```
+$ ping threaddy.local
+PING threaddy.local (192.168.4.197): 56 data bytes
+64 bytes from 192.168.4.197: seq=0 ttl=64 time=1.381 ms
+64 bytes from 192.168.4.197: seq=1 ttl=64 time=1.379 ms
+64 bytes from 192.168.4.197: seq=2 ttl=64 time=1.410 ms
+64 bytes from 192.168.4.197: seq=3 ttl=64 time=1.705 ms
+```
+
+If you make changes to the configuration file you have to reload the NGINX server:
+
+```
+$ sudo systemctl restart nginx
+```
+
+We are setting up the image feeds inside the directory `tezi` in the server root:
+
+```
+$ sudo mkdir /usr/share/nginx/html/tezi
+```
+
+Inside this directory create file called `image_list.json`. You do not need to call it that name but can use another name; you just need to use the same name when setting up the feed in TEZI. The content of the file is:
+
+```
+{
+ "config_format": 1,
+ "images": [
+   "tswp-dev/image.json",
+   "tswp-prd/image.json"
+ ]
+}
+```
+
+For each image there provided by the feed there is an entry in the `images` list. The above example provides two images that are in the subdirectories `tswp-dev` for the development image and `tswp-prd` for the production image respectively. The entry points to the `image.json` file which contains the image meta data. TEZI downloads this file first and then accesses other data according to the content of the file.
+
+Next you need to create the subdirectories for the two images:
+
+```
+$ sudo mkdir /usr/share/nginx/html/tezi/tswp-dev
+$ sudo mkdir /usr/share/nginx/html/tezi/tswp-prd
+```
+
+Finally, you need to extract the TEZI images to the directories:
+
+```
+$ sudo tar  xvf /path/to/image/core-image-weighpoint-dev-verdin-imx8mp-<timestamp>-Tezi_1.0.tar --strip-components=1 -C /usr/share/nginx/html/tezi/tswp-dev/
+$ sudo tar  xvf /path/to/image/core-image-weighpoint-prd-verdin-imx8mp-<timestamp>-Tezi_1.0.tar --strip-components=1 -C /usr/share/nginx/html/tezi/tswp-prd/
+```
+
+#### **Manually Adding the Image Feed to TEZI**
+
+Now you can use the TEZI user interface to add the image feed from your server to it. Click on `Feeds (f)` to open the feeds dialog and add your server:
+
+![TEZI Add Feed](artwork/tezi-8.png "TEZI Add Feed")
+
+Enter the feed's URL in the text field as `http://<servername>/tezi/image_list.json` replacing `<servername>` with the name of the server you entered into the NGINX configuration. Click on the add button (button with green + sign) to add the feed. The click on OK. TEZI will then contact the server to obtain the image list.
+
+#### **Using Zeroconf to Detect the Image Feed on a Local Network**
+
+Entering the image feed server URL is cumbersome and error prone. Therefore TEZI also offers the possibility to detect image feed servers on a local network. For that purpose TEZI implements [Zero Configuration Networking (Zeroconf)](http://www.zeroconf.org/). Through Zeroconf a server advertises available services on the local network where clients can detect them.
+
+The Linux Zeroconf service is called [Avahi](https://www.avahi.org/). Services are set up through configuration files in `/etc/avahi/services`. To announce the TEZI image feed service on the local network with Avahi create the file `tezi.server` in that directory with the following content:
+
+```
+<?xml version="1.0" standalone='no'?>
+
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">Thayer Scale Installer Feed for Toradex Easy Installer</name>
+  <service>
+    <type>_tezi._tcp</type>
+    <port>80</port>
+    <txt-record>name=Thayer Scale Installer Feed for Toradex Easy Installer</txt-record>
+    <txt-record>path=/tezi/image_list.json</txt-record>
+    <txt-record>enabled=1</txt-record>
+    <txt-record>https=0</txt-record>
+  </service>
+</service-group>
+```
+
+*Note:* The `path` is relative to the `root` directory of the web server (see NGINX configuration above).
+
+There is no need for restarting the Avahi service as it monitors the directory and picks up any addition of or changes to configuration files automatically. If there is a module running with TEZI on the local network it will immediately pick up the service announcement and display the services. The feed will also be added to TEZI's feed list:
+
+![TEZI Zeroconf](artwork/tezi-7.png "TEZI Zeroconf")
+
+*(zeroconf)* after the feed description indicates that the feed was detected on the local network through Zeroconf.
+
+#### **Automatic Image Installation**
+
+An image can be tagged for automatic installation as soon as TEZI detects it. Used in conjunction with Zeroconf, that is particularly useful in a production environment.
+
+To enable automatic installation for an image edit the `image.json` file for and change
+
+```
+"autoinstall": false,
+```
+
+to
+
+```
+"autoinstall": true,
+```
 
 
 ## Zephyr Build

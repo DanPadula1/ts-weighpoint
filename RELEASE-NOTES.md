@@ -12,9 +12,10 @@ Release notes for the Linux operating system stack for Thayer Scale Weighpoint.
 -   [Flashing Images](#flashing-images)
     -   [Flashing on Linux Systems](#flashing-on-linux-systems)
     -   [Flashing on Windows Systems](#flashing-on-windows-systems)
+-   [Release 2023-01-13](#release-2023-01-13)
+    -   [Toradex Easy Installer (TEZI) Images](#toradex-easy-installer-tezi-images)
 -   [Release 2023-01-02](#release-2023-01-02)
-    -   [Development and Production
-         Images](#development-and-production-images)
+    -   [Development and Production Images](#development-and-production-images)
     -   [Weighpoint Application](#weighpoint-application)
     -   [Display Server](#display-server)
     -   [Splash Screen](#splash-screen)
@@ -150,6 +151,14 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 
 
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
+
+
+## Release 2023-01-13
+
+### Toradex Easy Installer (TEZI) Images
+This release adds the creation of images suitable for use with the Toradex Easy Installer (TEZI). TEZI is preinstalled on all Toradex modules and facilitates flashing of the on-module eMMC with customer production images. This release updates the build system so that it is capable of creating TEZI image files. It also includes instructions on how to use TEZI images to flash Verdin modules from a USB drive.
+
+Also included are detailed instructions on how set up an NGINX web server to serve TEZI images to modules connected on the same network as the server. Additionally, configuration for the Linux Zeroconf server Avahi is provided. Avahi enables Verdin modules with TEZI to discover the TEZI image installation feed on the web server without any user interaction.
 
 
 ## Release 2023-01-02

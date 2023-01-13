@@ -1,0 +1,14 @@
+<?xml version="1.0" standalone='no'?>
+
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">Thayer Scale Installer Feed for Toradex Easy Installer</name>
+  <service>
+    <type>_tezi._tcp</type>
+    <port>80</port>
+    <txt-record>name=Thayer Scale Installer Feed for Toradex Easy Installer</txt-record>
+    <txt-record>path=/tezi/image_list.json</txt-record>
+    <txt-record>enabled=1</txt-record>
+    <txt-record>https=0</txt-record>
+  </service>
+</service-group>
