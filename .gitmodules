@@ -31,3 +31,6 @@
 [submodule "layers/meta-freescale-3rdparty"]
 	path = layers/meta-freescale-3rdparty
 	url = ../../yocto/meta-freescale-3rdparty.git
+[submodule "firmware"]
+	path = firmware
+	url = git@gitlab.ibeeto.com:thayer/ts-freertos.git
