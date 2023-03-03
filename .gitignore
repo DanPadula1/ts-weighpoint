@@ -36,3 +36,6 @@ zephyr/build
 
 # Ignore PDF
 *.pdf
+
+# Ignore VSCode  files
+.vscode-ctags.next
