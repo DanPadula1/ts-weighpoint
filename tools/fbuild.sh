@@ -63,10 +63,16 @@ select_image_type () {
    IMAGETYPE="${IMAGETYPES[${IMAGETYPE}]}"
 }
 
+cleanup () {
+   # can only be called from within build directory
+   sh ${SRC_PATH}/armgcc/clean.sh
+   rm ${SRC_PATH}/armgcc/build_log.txt
+   rm ${SRC_PATH}/armgcc/output.map
+}
 
 printf "\n\n"
 printf "BUILDING FreeRTOS IMAGE\n"
-printf "=====================\n\n"
+printf "=======================\n\n"
 
 select_machine
 printf "\n"
@@ -91,12 +97,12 @@ if [ $? -eq 0 ]; then
    printf "\n"
    printf "SUCCESS: Bulding complete.\n"
    printf "\n\n"
-   sh clean.sh
+   cleanup
    popd >/dev/null 2>/dev/null
    exit 0
 else
    printf "FAIL\n"
-   sh clean.sh
+   cleanup
    popd >/dev/null 2>/dev/null
    exit 1
 fi
