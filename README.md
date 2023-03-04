@@ -61,8 +61,10 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
     -   [Restoring TEZI](#restoring-tezi)
     -   [Image Feeds](#image-feeds)
--   [Zephyr Build](#zephyr-build)
-    -   [Building with the Zephyr Build Script](#building-with-the-zephyr-build-script)
+-   [FreeRTOS Build](#freertos-build)
+    -   [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
+    -   [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
+    -   [Remote Processor Messaging](#remote-processor-messaging)
 
 
 ## History
@@ -73,6 +75,7 @@ Version     | Date       | Author             | Description
 1.1         | 2023/01/10 | Rudolf J Streif    | Restructured Layout
 1.2         | 2023/01/11 | Rudolf J Streif    | Added TEZI Section
 1.3         | 2023/01/13 | Rudolf J Streif    | Added TEZI Server
+1.4         | 2023/03/03 | Rudolf J Streif    | Firmware integration, move from Zephyr to FreeRTOS
 
 
 
@@ -243,7 +246,7 @@ $ git submodule update --init --recursive
 After you cloned the repository once you can update it with:
 
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 $ git pull
 ```
 
@@ -283,7 +286,7 @@ The build script provides an interactive menu for configuring the build. Follow 
 1. Change to the directory where you have cloned the repository into:
 
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 ```
 
 2. Invoke the build script:
@@ -322,7 +325,7 @@ Follow the instructions below to source a build environment and to kick off your
 1. First change to the directory where you have cloned the repository into:
 
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 ```
 
 2. Source the build environment:
@@ -362,7 +365,7 @@ Look for a line similar to `[1627319.341421] sd 7:0:0:1: [sdb] 30228480 512-byte
 2. Copy the image to the device:
 
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 $ sudo tools/mkbootdisk.sh
 ```
 
@@ -445,7 +448,7 @@ Starting kernel ...
 
 [...]
 
-weighpoint login:
+ts-weighpoint login:
 ```
 
 ### Logging In
@@ -494,7 +497,7 @@ Use a serial terminal program such as `screen` or `minicom` to connect to the de
 ```
 $ screen /dev/ttyUSB3 115200
 weighpoint login: root
-root@weighpoint:~#
+root@ts-weighpoint:~#
 ```
 
 There is no password for `root`.
@@ -540,7 +543,7 @@ In this example the adapter is attached to `/dev/ttyUSB0`. Use a serial terminal
 ```
 $ screen /dev/ttyUSB0 115200
 weighpoint login: root
-root@weighpoint:~#
+root@ts-weighpoint:~#
 ```
 
 There is no password for `root`.
@@ -585,6 +588,8 @@ The subdirectories are:
 * `artwork`: Images used for documentation
 * `build`: Build environment
 * `docs`: Documentation files
+* `firmware` : Firmware build for M core
+* `integration` : Host integration files for TEZI (see TEZI chapter)
 * `layers`: Yocto Project meta data layers
 * `tools`: Integration and convenience tools and scripts
 
@@ -666,7 +671,7 @@ To use WiFi you need to either have a Verdin module with WiFi or a USB WiFi adap
 To obtain a list of wireless networks in range use:
 
 ```
-root@weighpoint:~# nmcli d wifi
+root@ts-weighpoint:~# nmcli d wifi
 IN-USE  SSID                   MODE   CHAN  RATE        SIGNAL  BARS  SECURITY
         IBEETO-HQ-ADMIN        Infra  1     405 Mbit/s  95      ****  WPA2     
 *       IBEETO-HQ-ENG          Infra  1     405 Mbit/s  94      ****  WPA2     
@@ -687,7 +692,7 @@ The wireless networks are listed in order of signal strength. If the device is c
 To connect to a wireless network use `nmcli d wifi connect <ssid> password <secret>`:
 
 ```
-root@weighpoint:~# nmcli d wifi connect IBEETO-HQ-ENG password <secret>
+root@ts-weighpoint:~# nmcli d wifi connect IBEETO-HQ-ENG password <secret>
 IPv6: ADDRCONF(NETDEV_UP): mlan0: link is not ready
 mwifiex_sdio mmc0:0001:1: info: trying to associate to 'IBEETO-HQ-ENG' bssid f0:9f:c2:3a:ed:df
 mwifiex_sdio mmc0:0001:1: info: associated to bssid f0:9f:c2:3a:ed:df successfully
@@ -707,7 +712,7 @@ Verdin modules with WiFi support also provide Bluetooth.
 The module attaches to the BlueZ Bluetooth stack via `hci0` on startup:
 
 ```
-root@weighpoint:~# hciconfig
+root@ts-weighpoint:~# hciconfig
 hci0:   Type: Primary  Bus: SDIO
         BD Address: 48:E7:DA:FE:EF:56  ACL MTU: 1021:7  SCO MTU: 120:6
         DOWN 
@@ -718,7 +723,7 @@ hci0:   Type: Primary  Bus: SDIO
 The utility `bluetoothctl` can be used to control BlueZ from the command line. The example scans for nearby Bluetooth devices, discoveres a *Lenovo YOGA Mouse*, and connects to it:
 
 ```
-root@weighpoint:~# bluetoothctl
+root@ts-weighpoint:~# bluetoothctl
 Agent registered
 [CHG] Controller 48:E7:DA:FE:EF:56 Pairable: yes
 [bluetooth]# pairable on
@@ -826,12 +831,31 @@ Changing F2:6A:3E:3D:5B:EA trust succeeded
 
 ### Boot Media Configuration and Creation
 
-The build system automatically creates complete images for the boot medium. The boot medium can either be a SD card that is plugged into the SD card socket of the Verdin Development Board (or other carrier board if equipped with a SD card slot) or the on-board eMMC. The storage space on the boot medium is divided into several partitions. The partition layout is defined by configuration files in the directory `meta-thayerscale-bsp/wic`.
+The build system automatically creates complete images for the boot medium. The boot medium can either be a SD card that is plugged into the SD card socket of the Verdin Development Board (or other carrier board if equipped with a SD card slot) or the on-board eMMC. The storage space on the boot medium is divided into several partitions. The partition layout is defined by configuration files in the directory `meta-thayerscale-distro/wic`.
 
-These files are processed by the  *Openembedded Image Creator (WIC)*. What configuration file WIC uses to create the boot medium is determined by the variable `WKS_FILE`. This variable is commonly set in a machine configuration file. However, it can also be set in `build/conf/local.conf`. For example `weighpoint-verdin-image.wks.in` contains the configuration for WeighPoint systems:
+These files are processed by the  *Openembedded Image Creator (WIC)*. What configuration file WIC uses to create the boot medium is determined by the variable `WKS_FILE`. This variable is commonly set in a machine configuration file. However, it can also be set in `build/conf/local.conf`. For example `tswp-imx-imx-boot-bootpart.wks.in` contains the configuration for WeighPoint systems:
 
 ```
-[tbd]
+# short-description: Create SD card image with a boot partition
+# long-description:
+# Create an image that can be written onto a SD card using dd for use
+# with i.MX SoC family
+# It uses u-boot + other binaries gathered together on imx-boot file
+#
+# The disk layout used is:
+#  - ---------- -------------- --------------
+# | | imx-boot |     boot     |    rootfs    |
+#  - ---------- -------------- --------------
+# ^ ^          ^              ^              ^
+# | |          |              |              |
+# 0 |        8MiB          72MiB          72MiB + rootfs + IMAGE_EXTRA_SPACE (default 10MiB)
+#   ${IMX_BOOT_SEEK} 32 or 33kiB, see reference manual
+#
+part u-boot --source rawcopy --sourceparams="file=imx-boot" --ondisk mmcblk --no-table --align ${IMX_BOOT_SEEK}
+part /boot --source bootimg-partition --ondisk mmcblk --fstype=vfat --label boot --active --align 8192 --size 64
+part / --source rootfs --ondisk mmcblk --fstype=ext4 --label root --align 8192
+
+bootloader --ptable msdos
 ```
 
 The WIC configuration file as also referred to as a *kickstart file*. It has its origins in the RedHat Linux operating system installation automation. Details on the file format and the OE/YP specific extensions can be found at [OpenEmbedded Kickstart Reference](https://docs.yoctoproject.org/ref-manual/kickstart.html).
@@ -843,18 +867,24 @@ A partition is defined by the `part` keyword followed by a list of parameters:
   * `rawcopy` - plugin to byte-copy image to the partition
   * `bootimg-partition` - plugin to create a boot partition with specific content
   * `rootfs` - plugin to create a root file system partition
+* `--ondisk` or `--ondrive` - create partition on a particluar disk
 * `--use-uuid` - create a random uuid to identify the partition for mounting independent of device name
-* `--fstype <file system type>` - file system type
+* `--uuid` - specifiy the partition UUID
+* `--fstype <file system type>` - file system type, valid values are `btrfs`, `erofs`, `ext2`, `ext3`, `ext4`, `squashfs`, `swap`, `vfat`
 * `--label <partition label>` - partition label
 * `--align <alignment boundary>` - partion block alignment boundary in kiB
 * `--fixed-size <size>` - exact size of the partition in MiB
 * `--size <size>` - minimum size of the partition in MiB, WIC will increase the partition size if the content is larger than `<size>`
 
-The `bootloader` entry defines the partition table scheme. In this case the scheme is `msdos` (Master Boot Record (MBR)).
+*Note:* The `bootloader` entry defines the partition table scheme. In this case the scheme is `msdos` (Master Boot Record (MBR)).
 
-The u-boot image it located in the `u-boot` partition which must exactly start at the 8kiB boundary otherwise the A64 will not be able to correctly load and execute it. This partition also must not have a file system as the A64's primary image loader (PIL) cannot read file systems.
+*Note:* `size` and `fixed-size` are mutually exclusive and cannot be used together.
 
-If a *mount point* has been providen, WIC adds the partition to `/etc/fstab` automatically. Mount options for the file system is set to *defaults*. You can specify different mount options by adding the `--fsoptions "<mount options>"` to the list of parameters. `<mount options>` is a free-from string and must be enclosed in quotes. WIC copies the string verbatim into `/etc/fstab`.
+*Note:* `use-uuid` and `uuid` are mutually exclusive and cannot be used together.
+
+*Note:* The u-boot image it located in the `u-boot` partition which must exactly start at the `${IMX_BOOT_SEEK}` boundary otherwise the SoC will not be able to correctly load and execute it. This partition also must not have a file system as the SoC's *primary image loader (PIL)* cannot read file systems. The PIL is located in the SoC's boot ROM. For i.MX8M SoC `${IMX_BOOT_SEEK}` is 32kiB.
+
+*Note:* If a *mount point* has been provided, WIC adds the partition to `/etc/fstab` automatically. Mount options for the file system is set to *defaults*. You can specify different mount options by adding the `--fsoptions "<mount options>"` to the list of parameters. `<mount options>` is a free-from string and must be enclosed in quotes. WIC copies the string verbatim into `/etc/fstab`.
 
 
 
@@ -867,7 +897,7 @@ The Linux i2c-tools package is installed on the system and the tools can be used
 There is only one active i2c bus on the system which is accessible through the `/dev/i2c-3` device:
 
 ```
-root@weighpoint:~# i2cdetect -l
+root@ts-weighpoint:~# i2cdetect -l
 i2c-0   i2c             30a20000.i2c                            I2C adapter
 i2c-1   i2c             30a30000.i2c                            I2C adapter
 i2c-2   i2c             30a40000.i2c                            I2C adapter
@@ -879,7 +909,7 @@ I2C bus `i2c-0` is on the SoM. The other three I2C buses are on the Verdin Devel
 To list the devices on the `i2c-0` bus:
 
 ```
-root@weighpoint:~# i2cdetect 0
+root@ts-weighpoint:~# i2cdetect 0
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-0.
 I will probe address range 0x08-0x77.
@@ -905,7 +935,7 @@ The connected devices are at these addresses:
 List of devices connected to the `i2c-1` bus:
 
 ```
-root@weighpoint:~# i2cdetect 1
+root@ts-weighpoint:~# i2cdetect 1
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-1.
 I will probe address range 0x08-0x77.
@@ -924,7 +954,7 @@ Continue? [Y/n]
 There are no devices connected to the `i2c-1` bus.
 
 ```
-root@weighpoint:~# i2cdetect 2
+root@ts-weighpoint:~# i2cdetect 2
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-2.
 I will probe address range 0x08-0x77.
@@ -943,7 +973,7 @@ Continue? [Y/n]
 There are no devices connected to the `i2c-1` bus.
 
 ```
-root@weighpoint:~# i2cdetect 3
+root@ts-weighpoint:~# i2cdetect 3
 WARNING! This program can confuse your I2C bus, cause data loss and worse!
 I will probe file /dev/i2c-3.
 I will probe address range 0x08-0x77.
@@ -1014,7 +1044,7 @@ The build system assembles the root file system using the Red Hat Package Manage
 To query the package database for all installed packages use:
 
 ```
-root@weighpoint:~# rpm -qa
+root@ts-weighpoint:~# rpm -qa
 busybox-udhcpc-1.35.0-r0.armv8a
 ldconfig-2.36-r0.armv8a
 update-alternatives-opkg-0.5.0-r0.armv8a
@@ -1035,7 +1065,7 @@ kernel-module-x-tables-5.15.40-0+git.eb8d060d4360-5.15.40+git0+eb8d060d43-r0.ver
 The packages are listed in order of the package hashes. To list them alphabetically:
 
 ```
-root@weighpoint:~# rpm -qa | sort
+root@ts-weighpoint:~# rpm -qa | sort
 acl-2.3.1-r0.armv8a
 acl-dev-2.3.1-r0.armv8a
 adwaita-icon-theme-symbolic-42.0-r0.noarch
@@ -1057,7 +1087,7 @@ alsa-utils-alsamixer-1.2.7-r0.armv8a_mx8mm
 To look for a package containing a certain string:
 
 ```
-root@weighpoint:~# rpm -qa | grep base | sort                                                                                                    
+root@ts-weighpoint:~# rpm -qa | grep base | sort                                                                                                    
 base-files-3.0.14-r89.verdin_imx8mm
 base-files-dev-3.0.14-r89.verdin_imx8mm
 base-passwd-3.5.52-r0.armv8a
@@ -1085,11 +1115,11 @@ For example, to install the `xz-doc` package use sftp to copy it over the networ
 On the target system execute:
 
 ```
-root@weighpoint:~# rpm -qa | grep xz                                                                                                             
+root@ts-weighpoint:~# rpm -qa | grep xz                                                                                                             
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
-root@weighpoint:~# rpm -i xz-doc-5.2.6-r0.armv8a.rpm
-root@weighpoint:~# rpm -qa | grep xz
+root@ts-weighpoint:~# rpm -i xz-doc-5.2.6-r0.armv8a.rpm
+root@ts-weighpoint:~# rpm -qa | grep xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a.rpm
@@ -1103,12 +1133,12 @@ For illustration purposes the first command lists all packages that have `xz` in
 Installed packages can be removed from the system using the `rpm -e <packagename>` syntax:
 
 ```
-root@weighpoint:~# rpm -qa | grep xz
+root@ts-weighpoint:~# rpm -qa | grep xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a.rpm
-root@weighpoint:~# rpm -e xz-doc                         
-root@weighpoint:~# rpm -qa | xz
+root@ts-weighpoint:~# rpm -e xz-doc                         
+root@ts-weighpoint:~# rpm -qa | xz
 xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 ```
@@ -1118,8 +1148,8 @@ xz-dev-5.2.6-r0.armv8a
 Installed packages can be upgraded using the `rpm -U <packagename>` syntax:
 
 ```
-root@weighpoint:~# rpm -U xz-doc-5.2.6-r0.armv8a
-root@weighpoint:~# rpm -qa | grep xz
+root@ts-weighpoint:~# rpm -U xz-doc-5.2.6-r0.armv8a
+root@ts-weighpoint:~# rpm -qa | grep xz
 xz-dev-5.2.6-r0.armv8a
 xz-doc-5.2.6-r0.armv8a
 xz-5.2.6-r0.armv8a
@@ -1154,7 +1184,7 @@ When the system is connected to a network and the Internet it sets its system ti
 System and hardware clocks can be controlled with the Linux command `timedatectl`. Simply invoking
 
 ```
-root@weighpoint:~# timedatectl
+root@ts-weighpoint:~# timedatectl
                Local time: Wed 2022-10-25 20:54:28 UTC
            Universal time: Wed 2022-10-25 20:54:28 UTC
                  RTC time: Wed 2022-10-25 20:54:23
@@ -1167,13 +1197,13 @@ System clock synchronized: no
 displays the current status of the system clock and the hardware clock. Using
 
 ```
-root@weighpoint:~# timedatectl set-timezone "America/Los_Angeles"
+root@ts-weighpoint:~# timedatectl set-timezone "America/Los_Angeles"
 ```
 
 sets the system timezone (in the example above the timezone is set to Pacific time):
 
 ```
-root@weighpoint:~# timedatectl
+root@ts-weighpoint:~# timedatectl
                Local time: Wed 2022-10-25 14:06:28 PDT
            Universal time: Wed 2022-10-25 21:06:28 UTC
                  RTC time: Wed 2022-10-25 21:06:24
@@ -1188,7 +1218,7 @@ Please note that changing the timezone only affects the system time. The time of
 For list of timezones use:
 
 ```
-root@weighpoint:~# timedatectl list-timezones
+root@ts-weighpoint:~# timedatectl list-timezones
 Africa/Abidjan
 Africa/Algiers
 Africa/Bissau
@@ -1200,8 +1230,8 @@ Africa/Casablanca
 If the Verdin module is not connected to a network and cannot obtain the time from a time server, date and time can be set manually:
 
 ```
-root@weighpoint:~# timedatectl set-ntp false
-root@weighpoint:~# timedatectl set-time "2022-10-15 11:34:56"
+root@ts-weighpoint:~# timedatectl set-ntp false
+root@ts-weighpoint:~# timedatectl set-time "2022-10-15 11:34:56"
 ```
 
 The first command disables time NTP synchronization. As long as NTP synchronization is enabled, setting the time manually is diallowed.
@@ -1211,7 +1241,7 @@ Hardware clocks can be manipulated directly using the `hwclock` command.
 The following reads the default hardware clock that is used to set the system time:
 
 ```
-root@weighpoint:~# hwclock -r
+root@ts-weighpoint:~# hwclock -r
 2022-10-25 14:14:51.107313-07:00
 ```
 
@@ -1220,19 +1250,19 @@ Please note that the output is adjusted for the local time zone. The clock itsel
 To update the hardware clock with the current system time:
 
 ```
-root@weighpoint:~# hwclock -w
+root@ts-weighpoint:~# hwclock -w
 ```
 
 To set the system time from the hardware clock:
 
 ```
-root@weighpoint:~# hwclock -s
+root@ts-weighpoint:~# hwclock -s
 ```
 
 The `hwclock` command allows using a specific hardware clock device by specifying the `-f` parameter:
 
 ```
-root@weighpoint:~# hwclock -r -f /dev/rtc0
+root@ts-weighpoint:~# hwclock -r -f /dev/rtc0
 2022-103-25 14:22:43.983579-07:00
 ```
 
@@ -1377,7 +1407,7 @@ The *tar* archives have to extracted for TEZI to be able to use them. Linux and 
 
 ### Restoring TEZI
 
-It is possible to restore TEZI on a module whose flash has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: [Loading Toradex Easy Installer](https://developer.toradex.com/easy-installer/toradex-easy-installer/loading-toradex-easy-installer/).
+It is possible to restore TEZI on a module whose eMMC has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: [Loading Toradex Easy Installer](https://developer.toradex.com/easy-installer/toradex-easy-installer/loading-toradex-easy-installer/).
 
 ### Image Feeds
 
@@ -1519,61 +1549,111 @@ to
 ```
 
 
-## Zephyr Build
+## FreeRTOS Build
 
-This section describes how to use the integrated Zephyr build system to create a Zephyr image. This is just an overview The document [README-ZEPHYR](docs/README-ZEPHYR.md) explains the setup and usage. Zephyr requires certain software packages to be installed on your host system to work correctly. Refer to the Zephyr Readme for details on how to install the required dependencies.
+This section describes how to use the integrated FreeRTOS build system to create firmware images for the M core on the SoC.
 
-The script `tools/zbuild.sh` automatically builds Zephyr images using the integrated Zephyr build environment in `zephyr`.
+### Building with the FreeRTOS Build Script
 
-### Building with the Zephyr Build Script
+The script `tools/fbuild.sh` automatically builds FreeRTOS images using the integrated FreeRTOS build environment in `firmware`.
 
 The build script provides an interactive menu for configuring the build. Follow the instructions to start building with the build script.
 
 1. Change to the directory where you have cloned the repository into:
 
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 ```
 
 2. Invoke the build script:
 
 ```
-$ tools/zbuild.sh
+$ tools/fbuild.sh
 ```
 
 The script presents you with an interactive menu:
 
 
 ```
-BUILDING ZEPHYR IMAGE
-=====================
+BBUILDING FreeRTOS IMAGE
+=======================
 
-1) verdin-imx8mm
-2) verdin-imx8mp
+1) verdin-imx8mp
+2) verdin-imx8mm
 Please choose the machine to build for: 1
 
-1) philosophers
+1) weighpoint
 Please choose the image to build: 1
 
-Building Zephyr image...
+1) production
+2) development
+Please choose the image type to build: 2
 
--- west build: making build dir /develop/projects/thayer/verdin/zephyr/zephyr/build pristine
--- west build: generating a build system
+Building FreeRTOS image from /develop/projects/thayer/ts-weighpoint/firmware/src/weighpoint...
+
+-- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+-- BUILD_TYPE: ddr_debug
+-- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+-- BUILD_TYPE: ddr_debug
+-- The ASM compiler identification is GNU
+-- Found assembler: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc
+-- The C compiler identification is GNU 12.2.1
+-- The CXX compiler identification is GNU 12.2.1
 
 [...]
 
-[150/150] Linking C executable zephyr/zephyr.elf
+imxcm7.elf has a LOAD segment with RWX permissions
 Memory region         Used Size  Region Size  %age Used
-             DDR:          0 GB        12 MB      0.00%
-           FLASH:       28090 B         2 MB      1.34%
-             RAM:       17368 B         2 MB      0.83%
-        IDT_LIST:          0 GB         2 KB      0.00%
+    m_interrupts:         680 B         1 KB     66.41%
+          m_text:       38228 B      2047 KB      1.82%
+          m_data:       44216 B         2 MB      2.11%
+         m_data2:          0 GB        12 MB      0.00%
+[100%] Built target weighpoint_rtos_imxcm7.elf
 
 SUCCESS: Bulding complete.
 ```
 
-*Note*: The machine `verdin-imx8mp` can execute the Zephyr image from different types of memory. For that machine the build script presents a choice of memory. Please refer to [README-ZEPHYR](docs/README-ZEPHYR.md) for details.
+The FreeRTOS image is copied into the machine's deployment directory of the Yocto Project build environment: `build/deploy/images/<machine>`. When running a Yocto Project build the FreeRTOS image (if present) gets automatically integrated into the root file system of the Yocto Project image. Hence, if you created a new FreeRTOS image you will need to create a new Yocto Project image for the same target machine.
 
-*Note*: Currently the only choice for an image is one that builds a multi-threaded demo application included with Zephyr illustrating the educational thread lock example *Dining Philosophers*.
+Since loading of the M core firmware image is carried out by the u-boot bootloader, the bootloader parttion on the eMMC of the Verdin module has to be updated. The easiest way of accomplishing that is through the TEZI installer. Please refer to section [Installing Images with TEZI](#installing-images-with-tezi) for details.
 
-The Zephyr image is copied into the machine's deployment directory of the Yocto Project build environment: `build/deploy/images/<machine>`. When running a Yocto Project build the Zephyr image (if present) gets automatically integrated into the root file system of the Yocto Project image. Hence, if you created a new Zephyr image you will need to create a new Yocto Project image for the same target machine.
+### Weighpoint FreeRTOS Firmware
+
+The source code for the Weighpoint firmware is located in `firmware/src/weighpoint`. When selecting the *weighpoint* image the build script builds the source in that directory. Additional application sources can be added to the `firmware/src` directory and to the build sctipt accordingly.
+
+The firmware prints output to the M core's console serial port. On the Toradex Verdin development board the M core console is accessible via `/dev/ttyUSB2`. To see the console output use a terminal program connected to `/dev/ttyUSB2`. For details on the serial consoles of the Verdin development board please refer to [Toradex Verdin Development Board](#toradex-verdin-development-board).
+
+On boot the M core console shows these messages:
+
+```
+Thayer Scale Weighpoint FreeRTOS Application...
+
+Nameservice sent, ready for incoming messages...
+```
+
+Once the Linux kernel loads the driver it will send the message *weighpoint* to the application running on the M core. The M core console shows:
+
+```
+Get Message From Master Side : "weighpoint" [len : 10]
+```
+
+### Remote Processor Messaging
+
+The firmware creates a communication channel from the M core to the Linux system running on the A53 cores via *Remote Processor Messaging (RPMsg)*. Once the application on the M core establishes the connection the Linux driver creates a tty device through which Linux applications can send messages to and recevice messages from the FreeRTOS applicaton on the M core. That device is `/dev/ttyRPMS30`.
+
+The functionality can easily be tested from the Linux command line. On a terminal connected to the A53 core console:
+
+```
+root@ts-weighpoint:~# stty -F /dev/ttyRPMSG30 -echo
+root@ts-weighpoint:~# exec 3 <> /dev/ttyRPMSG30
+root@ts-weighpoint:~# cat <&3 &
+```
+
+You can now send messages to the M core:
+
+```
+root@ts-weighpoint:~# echo "Test Message" >&3
+root@ts-weighpoint:~# Test Message
+```
+
+The second line is the message echoed back by the FreeRTOS application on the M core.

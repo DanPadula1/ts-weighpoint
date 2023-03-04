@@ -81,13 +81,11 @@ printf "\n"
 select_image_type
 printf "\n"
 
-printf "${SRC_PATH}\n"
-
 # Setup build environment
 export ARMGCC_DIR=${FW_PATH}/toolchains/${TOOLCHAIN}
 
 # build
-printf "Building FreeRTOS image ${IMAGE}...\n\n"
+printf "Building FreeRTOS image from ${SRC_PATH}...\n\n"
 pushd ${SRC_PATH}/armgcc >/dev/null 2>/dev/null
 sh build_ddr_${IMAGETYPE}.sh
 if [ $? -eq 0 ]; then
