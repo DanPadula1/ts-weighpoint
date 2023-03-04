@@ -153,6 +153,12 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
 
+## Release 2023-03-03
+
+### M7 Core Firmware
+This release adds building and executing the M7 core firmware based on FreeRTOS. The M7 core firmware is integrated into building the image files for the Verdin modules. The firmware is started on boot by the u-boot bootloader. The current firmware establishes an RPMsg channel with the A53 core. Linux applications can communicate with the firmware through a tty device.
+
+
 ## Release 2023-01-13
 
 ### Toradex Easy Installer (TEZI) Images
