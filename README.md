@@ -25,13 +25,13 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
 -   [Cloning the Repository](#cloning-the-repository)
 -   [Building](#building)
     -   [Build Configuration](#build-configuration)
-    -   [Building with the Build
-        Script](#building-with-the-build-script)
-    -   [Directly Building with
-        BitBake](#directly-building-with-bitbake)
+    -   [Building with the Build Script](#building-with-the-build-script)
+    -   [Directly Building with BitBake](#directly-building-with-bitbake)
 -   [Booting the Target](#booting-the-target)
     -   [Booting from SD Card](#booting-from-sd-card)
     -   [Logging In](#logging-in)
+        -   [Logging in via Serial Console](#logging-in-via-serial-console)
+        -   [Logging in via SSH](#logging-in-via-ssh)
 -   [Build System Layout](#build-system-layout)
     -   [Custom Layers](#custom-layers)
 -   [System Configuration](#system-configuration)
@@ -39,8 +39,9 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [User Automatic Login](#user-automatic-login)
     -   [SSH Configuration](#ssh-configuration)
     -   [Network configuration](#network-configuration)
-    -   [Boot Media Configuration and
-        Creation](#boot-media-configuration-and-creation)
+    -   [Boot Media Configuration and Creation](#boot-media-configuration-and-creation)
+    -   [Media Automounting](#media-automounting)
+    -   [Hardware Clocks](#hardware-clocks)
 -   [Hardware configuration](#hardware-configuration)
     -   [I2C Bus](#i2c-bus)
 -   [Root File System
@@ -51,9 +52,6 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Removing Installed Packages](#removing-installed-packages)
     -   [Upgrading Installed
         Packages](#upgrading-installed-packages)
--   [System Configuration](#system-configuration-1)
-    -   [Media Automounting](#media-automounting)
-    -   [Hardware Clocks](#hardware-clocks)
 -   [Application Development](#application-development)
 -   [Software Development Kit (SDK)](#software-development-kit-sdk)
 -   [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
@@ -65,6 +63,10 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
     -   [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
     -   [Remote Processor Messaging](#remote-processor-messaging)
+-   [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
+    -   [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
+    -   [Message Broker Security](#message-broker-security)
+    -   [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
 
 
 ## History
@@ -76,6 +78,7 @@ Version     | Date       | Author             | Description
 1.2         | 2023/01/11 | Rudolf J Streif    | Added TEZI Section
 1.3         | 2023/01/13 | Rudolf J Streif    | Added TEZI Server
 1.4         | 2023/03/03 | Rudolf J Streif    | Firmware integration, move from Zephyr to FreeRTOS
+1.5         | 2023/03/10 | Rudolf J Streif    | MQTT-RPMsg Gateway
 
 
 
@@ -886,6 +889,113 @@ A partition is defined by the `part` keyword followed by a list of parameters:
 
 *Note:* If a *mount point* has been provided, WIC adds the partition to `/etc/fstab` automatically. Mount options for the file system is set to *defaults*. You can specify different mount options by adding the `--fsoptions "<mount options>"` to the list of parameters. `<mount options>` is a free-from string and must be enclosed in quotes. WIC copies the string verbatim into `/etc/fstab`.
 
+### Media Automounting
+
+The system automatically mounts media block devices e.g. USB thumb drives.
+
+The mount points are: /media/sd`\<drive>\<partition>`
+
+The first `\<drive>` plugged into a USB port is `a`, the second drive plugged in is `b`, etc.
+
+The first `\<partition>` of a drive is 1, etc. However, only partitions with valid file systems are mounted. Valid file system types are ext2, ext3, ext4, fat, vfat.
+
+### Hardware Clocks
+
+Hardware clocks, also commonly referred to as real-time clocks (RTC), keep the "wall clock" time while the system is powered off and the kernel cannot maintain the system time. Hardware clock are powered from a battery so they keep running while the system is powered down. When the system boots the system time gets restored from the hardware clock.
+
+The Verdin SoM have a built-in hardware clock that is powered when the SoM is powere on. To maintain time while the SoM is powered off, 3V battery can power the RTC through pin 249 on the X0 SODIMM connector. This battery can be rechargeable, however the SoM does not provide a charging circuit. That must be added to the carrier board as the battery itself.
+
+The Verdin SoM restores the system time from the RTC on bootup. The RTC is updated automatically from the system time if the system has been updated, either manually or using network time.
+
+When the system is connected to a network and the Internet it sets its system time automatically from a time server using Network Time Protocol (NTP). Once the system time is set the RTCs are synchronized. The RTC time is always kept in UTC time zone. The system time can be set to a local time zone.
+
+System and hardware clocks can be controlled with the Linux command `timedatectl`. Simply invoking
+
+```
+root@ts-weighpoint:~# timedatectl
+               Local time: Wed 2022-10-25 20:54:28 UTC
+           Universal time: Wed 2022-10-25 20:54:28 UTC
+                 RTC time: Wed 2022-10-25 20:54:23
+                Time zone: Universal (UTC, +0000)
+System clock synchronized: no
+              NTP service: active
+          RTC in local TZ: no
+```
+
+displays the current status of the system clock and the hardware clock. Using
+
+```
+root@ts-weighpoint:~# timedatectl set-timezone "America/Los_Angeles"
+```
+
+sets the system timezone (in the example above the timezone is set to Pacific time):
+
+```
+root@ts-weighpoint:~# timedatectl
+               Local time: Wed 2022-10-25 14:06:28 PDT
+           Universal time: Wed 2022-10-25 21:06:28 UTC
+                 RTC time: Wed 2022-10-25 21:06:24
+                Time zone: America/Los_Angeles (PDT, -0700)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+```
+
+Please note that changing the timezone only affects the system time. The time of the hardware clock remains in UTC. While the hardware clock can be set to a different timezone it is recommended to keep it at UTC.
+
+For list of timezones use:
+
+```
+root@ts-weighpoint:~# timedatectl list-timezones
+Africa/Abidjan
+Africa/Algiers
+Africa/Bissau
+Africa/Cairo
+Africa/Casablanca
+[...]
+```
+
+If the Verdin module is not connected to a network and cannot obtain the time from a time server, date and time can be set manually:
+
+```
+root@ts-weighpoint:~# timedatectl set-ntp false
+root@ts-weighpoint:~# timedatectl set-time "2022-10-15 11:34:56"
+```
+
+The first command disables time NTP synchronization. As long as NTP synchronization is enabled, setting the time manually is diallowed.
+
+Hardware clocks can be manipulated directly using the `hwclock` command.
+
+The following reads the default hardware clock that is used to set the system time:
+
+```
+root@ts-weighpoint:~# hwclock -r
+2022-10-25 14:14:51.107313-07:00
+```
+
+Please note that the output is adjusted for the local time zone. The clock itself maintains the time in UTC.
+
+To update the hardware clock with the current system time:
+
+```
+root@ts-weighpoint:~# hwclock -w
+```
+
+To set the system time from the hardware clock:
+
+```
+root@ts-weighpoint:~# hwclock -s
+```
+
+The `hwclock` command allows using a specific hardware clock device by specifying the `-f` parameter:
+
+```
+root@ts-weighpoint:~# hwclock -r -f /dev/rtc0
+2022-103-25 14:22:43.983579-07:00
+```
+
+The `-f` parameter can be used with all `hwclock` subcommands: `-r`, `-w` and `-s`.
+
 
 
 ## Hardware configuration
@@ -1156,117 +1266,6 @@ xz-5.2.6-r0.armv8a
 ```
 
 If the package is not yet installed, upgrading works the same as installing. If an older version of the package is installed, upgrading installs the new version provided with the package file. If the same version is already installed, upgrading is aborted. If a newer version is already installed, in which case it would be a downgrade, `rpm` aborts and asks to be restarted with the `-f` option to force the downgrade.
-
-
-
-## System Configuration
-
-### Media Automounting
-
-The system automatically mounts media block devices e.g. USB thumb drives.
-
-The mount points are: /media/sd`\<drive>\<partition>`
-
-The first `\<drive>` plugged into a USB port is `a`, the second drive plugged in is `b`, etc.
-
-The first `\<partition>` of a drive is 1, etc. However, only partitions with valid file systems are mounted. Valid file system types are ext2, ext3, ext4, fat, vfat.
-
-### Hardware Clocks
-
-Hardware clocks, also commonly referred to as real-time clocks (RTC), keep the "wall clock" time while the system is powered off and the kernel cannot maintain the system time. Hardware clock are powered from a battery so they keep running while the system is powered down. When the system boots the system time gets restored from the hardware clock.
-
-The Verdin SoM have a built-in hardware clock that is powered when the SoM is powere on. To maintain time while the SoM is powered off, 3V battery can power the RTC through pin 249 on the X0 SODIMM connector. This battery can be rechargeable, however the SoM does not provide a charging circuit. That must be added to the carrier board as the battery itself.
-
-The Verdin SoM restores the system time from the RTC on bootup. The RTC is updated automatically from the system time if the system has been updated, either manually or using network time.
-
-When the system is connected to a network and the Internet it sets its system time automatically from a time server using Network Time Protocol (NTP). Once the system time is set the RTCs are synchronized. The RTC time is always kept in UTC time zone. The system time can be set to a local time zone.
-
-System and hardware clocks can be controlled with the Linux command `timedatectl`. Simply invoking
-
-```
-root@ts-weighpoint:~# timedatectl
-               Local time: Wed 2022-10-25 20:54:28 UTC
-           Universal time: Wed 2022-10-25 20:54:28 UTC
-                 RTC time: Wed 2022-10-25 20:54:23
-                Time zone: Universal (UTC, +0000)
-System clock synchronized: no
-              NTP service: active
-          RTC in local TZ: no
-```
-
-displays the current status of the system clock and the hardware clock. Using
-
-```
-root@ts-weighpoint:~# timedatectl set-timezone "America/Los_Angeles"
-```
-
-sets the system timezone (in the example above the timezone is set to Pacific time):
-
-```
-root@ts-weighpoint:~# timedatectl
-               Local time: Wed 2022-10-25 14:06:28 PDT
-           Universal time: Wed 2022-10-25 21:06:28 UTC
-                 RTC time: Wed 2022-10-25 21:06:24
-                Time zone: America/Los_Angeles (PDT, -0700)
-System clock synchronized: yes
-              NTP service: active
-          RTC in local TZ: no
-```
-
-Please note that changing the timezone only affects the system time. The time of the hardware clock remains in UTC. While the hardware clock can be set to a different timezone it is recommended to keep it at UTC.
-
-For list of timezones use:
-
-```
-root@ts-weighpoint:~# timedatectl list-timezones
-Africa/Abidjan
-Africa/Algiers
-Africa/Bissau
-Africa/Cairo
-Africa/Casablanca
-[...]
-```
-
-If the Verdin module is not connected to a network and cannot obtain the time from a time server, date and time can be set manually:
-
-```
-root@ts-weighpoint:~# timedatectl set-ntp false
-root@ts-weighpoint:~# timedatectl set-time "2022-10-15 11:34:56"
-```
-
-The first command disables time NTP synchronization. As long as NTP synchronization is enabled, setting the time manually is diallowed.
-
-Hardware clocks can be manipulated directly using the `hwclock` command.
-
-The following reads the default hardware clock that is used to set the system time:
-
-```
-root@ts-weighpoint:~# hwclock -r
-2022-10-25 14:14:51.107313-07:00
-```
-
-Please note that the output is adjusted for the local time zone. The clock itself maintains the time in UTC.
-
-To update the hardware clock with the current system time:
-
-```
-root@ts-weighpoint:~# hwclock -w
-```
-
-To set the system time from the hardware clock:
-
-```
-root@ts-weighpoint:~# hwclock -s
-```
-
-The `hwclock` command allows using a specific hardware clock device by specifying the `-f` parameter:
-
-```
-root@ts-weighpoint:~# hwclock -r -f /dev/rtc0
-2022-103-25 14:22:43.983579-07:00
-```
-
-The `-f` parameter can be used with all `hwclock` subcommands: `-r`, `-w` and `-s`.
 
 
 
@@ -1657,3 +1656,60 @@ root@ts-weighpoint:~# Test Message
 ```
 
 The second line is the message echoed back by the FreeRTOS application on the M core.
+
+*Note:* If the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) is running on the Weighpoint system connecting to `/dev/ttyRPMSG30` interferes with the gateway operation. For testing, you may either stop the gateway with
+
+```
+root@ts-weighpoint:~# systemctl stop mqtt-rpmsg
+```
+
+or use the MQTT publish and subcribe tools to send messages via MQTT to the remote core.
+
+
+## MQ Telemetry Transport (MQTT)
+
+MQTT is a lightweight, publish-subscribe, machine-to-machine network protocol for message queue service. MQTT uses a broker to relay messages between clients. The Weighpoint system uses MQTT to send messages between local software components. The message broker on the Weighpoint system is [Eclipse Mosquitto](https://mosquitto.org/), an open-source MQTT message broker that implements MQTT protocol versions 5.0, 3.1.1, and 3.1.
+
+Clients connect to the broker typically using TCP sockets. The send messages by publishing them to *topics* and receive messages by subsribing to topics. Topics are identified by their names.Topic names can be any UTF-8 string, although the use of special characters such as spaces, tabs, etc. is not recommended. It is common practice to use a hiearchy in topic with several elements. The elements are separated by a `/`.
+
+### Weighpoint MQTT Topics
+
+The Weighpoint topic hierachy starts with `tswp`. The currently defined topics are:
+
+* `tswp/rproc/tx` - messages sent to this topic are forwarded by the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) to the FreeRTOS application running on the M core
+* `tswp/rproc/rx` - messages received from the FreeRTOS application running on the M core are published to this topic by the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
+
+### Message Broker Security
+
+While MQTT supports client authentication and authorization it is currently not implemented. All clients are running locally on the Weighpoint system and the Mosquitto broker only accepts connections from local clients. Message broker security will be added to a future release.
+
+### MQTT-RPMsg Gateway
+
+The MQTT-RPMsg Gateway relays messages received from MQTT to the FreeRTOS application on the M core via RPMsg and publishes messages received from the FreeRTOS application on the M core via RPMsg to MQTT. For details on RPMsg see [Remote Processor Messaging](#remote-processor-messaging).
+
+The MQTT topics used for communication to and from the FreeRTOS application on the M core are:
+
+* `tswp/rproc/tx` - messages sent to this topic are forwarded by the gateay to the FreeRTOS application running on the M core
+* `tswp/rproc/rx` - messages received from the FreeRTOS application running on the M core are published to this topic by the gateway
+
+Development images include the tools `mosquitto_pub` and `mosquitto_sub` to send messages to and receive messages from the FreeRTOS application. All messages are forwarded verbatim without any reformatting, processsing etc.
+
+The current FreeRTOS application simply echos messages received on the `tx` channel back to the `rx` channel.
+
+To test login through the system console and execute:
+
+````
+root@ts-weighpoint:~# mosquitto_sub -h localhost -t tswp/rproc/rx &
+root@ts-weighpoint:~# mosquitto_pub -h localhost -t tswp/rproc/tx -m "hello wonderful world"
+hello wonderful world
+````
+
+The first command subscribes toe the `tswp/rproc/rx` topic to receive messages from the FreeRTOS application. The ampersand `&` sends the process into the background so that more commands can be issued from the command line. However, the output will still be sent to the console. The second command publishes a message to to the `tswp/rproc/tx` topic.
+
+The command line parameters of the commands are:
+
+* `-h` - host name or IP address, since the MQTT broker only listens to clients running on the same system this must be `localhost`, `127.0.0.1` (IPv4), or `::1` (IPv6)
+* `-t` - MQTT topic
+* `-m` - message (`mosquitto_pub` only)
+
+*Note:* If you would like to separate sending and receiving you can use a SSH connection as a second commandline console and execute the subscribe command on one console and the publish command on another. Please refer to [Logging in via SSH](#logging-in-via-ssh) for details on how to log into the system using SSH.

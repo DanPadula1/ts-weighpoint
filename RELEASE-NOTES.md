@@ -153,6 +153,12 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
 
+## Release 2023-03-10
+
+### MQTT-RPMsg Gateway
+This release adds the MQTT-RPMsg Gateway to the Weighpoint system. The gateway accepts MQTT messages on one MQTT topic (default `tswp/rproc/tx`) and forwards them verbatim to the remote processor (M core) via RPMsg. In return it receives messages from the remote processor (M core) and publishes them to another MQTT topic (default `tswp/rproc/rx`). The gateway is started as a systemd service when the system boots.
+
+
 ## Release 2023-03-03
 
 ### M7 Core Firmware
