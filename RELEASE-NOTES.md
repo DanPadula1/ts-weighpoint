@@ -153,6 +153,12 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
 
+## Release 2023-03-17
+
+### M Core Firmware
+The M core firmware has been substanially extended to be able to send messages to and receive messages from a CAN bus.
+
+
 ## Release 2023-03-10
 
 ### MQTT-RPMsg Gateway

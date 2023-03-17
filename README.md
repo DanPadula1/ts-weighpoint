@@ -63,10 +63,15 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
     -   [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
     -   [Remote Processor Messaging](#remote-processor-messaging)
+    -   [Message Types](#message-types)
+    -   [CAN Bus](#can-bus)
+    -   [CAN Bus Testing](#can-bus-testing)
+    -   [CAN Troubleshooting](#can-troubleshooting)
 -   [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
     -   [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
     -   [Message Broker Security](#message-broker-security)
     -   [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
+    -   [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples)
 
 
 ## History
@@ -79,6 +84,7 @@ Version     | Date       | Author             | Description
 1.3         | 2023/01/13 | Rudolf J Streif    | Added TEZI Server
 1.4         | 2023/03/03 | Rudolf J Streif    | Firmware integration, move from Zephyr to FreeRTOS
 1.5         | 2023/03/10 | Rudolf J Streif    | MQTT-RPMsg Gateway
+1.6         | 2023/03/17 | Rudolf J Streif    | M Core Application: CAN Integration
 
 
 
@@ -1625,15 +1631,19 @@ The firmware prints output to the M core's console serial port. On the Toradex V
 On boot the M core console shows these messages:
 
 ```
-Thayer Scale Weighpoint FreeRTOS Application...
-
-Nameservice sent, ready for incoming messages...
+INFO  [weighpoint_main.c](main:563) Thayer Scale Weighpoint FreeRTOS Application...
+INFO  [weighpoint_main.c](main:569) Started RPMsg Task
+INFO  [weighpoint_main.c](main:571) Started CAN Task
+INFO  [weighpoint_main.c](can_task:401) Initializing CAN interface: 1
+INFO  [weighpoint_main.c](can_task:477) CAN ready...
+INFO  [weighpoint_main.c](rpmsg_task:224) Nameservice sent, ready for incoming messages...
 ```
 
 Once the Linux kernel loads the driver it will send the message *weighpoint* to the application running on the M core. The M core console shows:
 
 ```
-Get Message From Master Side : "weighpoint" [len : 10]
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|init|weighpoint" [len : 16]
+INFO  [weighpoint_main.c](rpmsg_task:249) Init: weighpoint
 ```
 
 ### Remote Processor Messaging
@@ -1643,28 +1653,188 @@ The firmware creates a communication channel from the M core to the Linux system
 The functionality can easily be tested from the Linux command line. On a terminal connected to the A53 core console:
 
 ```
-root@ts-weighpoint:~# stty -F /dev/ttyRPMSG30 -echo
-root@ts-weighpoint:~# exec 3 <> /dev/ttyRPMSG30
-root@ts-weighpoint:~# cat <&3 &
+root@ts-weighpoint:~# tail -f /dev/ttyRPMSG30 &
 ```
 
 You can now send messages to the M core:
 
 ```
-root@ts-weighpoint:~# echo "Test Message" >&3
+root@ts-weighpoint:~# echo -n "|echo|Test Message" > /dev/ttyRPMSG30
 root@ts-weighpoint:~# Test Message
 ```
 
 The second line is the message echoed back by the FreeRTOS application on the M core.
 
-*Note:* If the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) is running on the Weighpoint system connecting to `/dev/ttyRPMSG30` interferes with the gateway operation. For testing, you may either stop the gateway with
+On the M core console you will see this output whent the message is received:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|echo|Test Message" [len : 18]
+INFO  [weighpoint_main.c](rpmsg_task:333) Sent echo: "Test Message"
+```
+
+The M core application understands several different messages types. Please see section [Message Types](#message-types) for details.
+
+*Note:* If the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) is running on the Weighpoint system, which is the default, connecting to `/dev/ttyRPMSG30` interferes with the gateway operation. For testing, you may either stop the gateway with
 
 ```
 root@ts-weighpoint:~# systemctl stop mqtt-rpmsg
 ```
 
-or use the MQTT publish and subcribe tools to send messages via MQTT to the remote core.
+or use the MQTT publish and subcribe tools to send messages via MQTT to the remote core which we do recommend.
 
+### Message Types
+
+The Weighpoint application for the M core accepts messages from different message types. The messages need to be formatted as `|<message type>|<message body>`. The content of `<message body>` depends on the message type. The following message types are defined.
+
+* `init` - This message type is sent by the Linux driver on startup. It indicates to the M core application that the messaging channel has been established. The message body sent by the driver is `weighpoint`.
+* `echo` - When this message type is received the application sends the string in the message body back to the Linux system. This is useful for testing. The message body can be any string.
+* `cansend` - Sends a CAN frame to the CAN bus. The message body must be formatted as `<canid>#<data>`:
+   * `canid` - 11-bit CAN bus identifier (3 characters in hexadecimal format)
+   * `data` - data of up to 8 bytes in hexadecimal format
+* `canrxmb` - Configures the CAN receive buffer. The message body must be formatted as `<filter>#<mask>`:
+   * `filter` - 11-bit CAN bus identifier filter (3 characters in hexadecimal format)
+   * `mask` - 11-bit mask for the filter bits (3 characters in hexadecimal format)
+
+If an incorrectly formatted message is sent the application prints the following message to the M core console:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "incorrect message" [len : 17]
+ERROR [weighpoint_main.c](rpmsg_task:336) Invalid message: "incorrect message"
+```
+
+### CAN Bus
+
+The M core uses the CAN1 interface to send messages to and receive messages from a connected CAN bus. On the Verdin development board the CAN bus connectors are double row pin connectors:
+
+![Verdin CAN Interface Connectors](artwork/verdin-can-pinout-1.png "Verdin CAN Interface Connectors")
+
+The illustration shows the connectors and the pinout of the connectors. For the M core CAN interface connect `CAN1` (connector X59 on the Verdin development board) as follows:
+
+* PIN2 - GND (grey dot)
+* PIN3 - CAN-L (green dot)
+* PIN4 - CAN-H (yellow dot)
+
+The Verdin development board has 60 Ohms split termination (2 x 30 Ohms with center to GND) in place.
+
+The CAN configuration used for the M core is:
+
+* Bitrate: 1 MBit/s
+* Frame Format: Standard Frame with 11-bit identifier and identifier extension bit (IDE) set to `0`.
+* Data Field: 0 - 64 bits (0 - 8 bytes)
+
+CAN identifiers are used to identify messages on the bus. They also determine the message priority. The smaller the message identifier the higher the priority. Message identifier *0h* is the highest priority. Message identifier *7ffh* is the lowest priority.
+
+Since CAN is a broadcast-only bus, CAN controllers can filter messages based on their identifier to alleviate the software layer from processing messages it is not interested in. For that purpose, a *filter* and a *mask* are configured. The filter determines what bits of the identifier must be set or cleared. The mask determines which bits of the filter are applied. For example:
+
+* filter: 122h = 001.0010.0011b
+* mask: 7feh = 111.1111.1110b
+
+means that message identifiers 122h and 123h will pass the filter as the mask's least significant bit is 0 and allows either a 0 or a 1 to pass. Messages pass the filter when:
+
+```
+<received can id> & <mask> == <filter> & <mask>
+```
+
+For the above example:
+
+rxid | filter | mask | rxid & mask | filter & mask | result
+---: | -----: | ---: | ----------: | ------------: | ------
+122h | 122h   | 7feh | 122h        | 122h          | pass
+123h | 122h   | 7feh | 122h        | 122h          | pass
+121h | 122h   | 7feh | 120h        | 122h          | block
+124h | 122h   | 7feh | 124h        | 122h          | block
+
+
+### CAN Bus Testing
+
+To test CAN bus operation we recommend connecting the Verdin development board to an off-the-shelf USB CAN adapter. For our test we have been using the [Innomaker USB2CAN-Module](https://www.inno-maker.com/product/usb-can/):
+
+![Innomaker USB2CAN](artwork/can-adapter.jpg "Innomaker USB2CAN")
+
+However, other USB-to-CAN adapters will most likely work too.
+
+On Linux systems USB-to-CAN adatpers are controlled by the *SocketCAN* kernel driver module. SocketCAN provides a socket interface to user space applications which builds upon the Linux network layer. While there are differences to TCP/IP and Ethernet networking, such as that CAN has no MAC-layer addressing and is a broadcast-only medium (no point-to-point connections), the APIs are mostly common. Therefore CAN interfaces can be listed and configured using the standard Linux tools for network adapters.
+
+For example `ifconfig -a` is commonly used to list network interfaces and show their status. With a USB-to-CAN adapter attached to a Linux system:
+
+```
+$ ifconfig -a
+can0: flags=128<NOARP>  mtu 16
+        unspec 00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00  txqueuelen 10  (UNSPEC)
+        RX packets 18  bytes 130 (130.0 B)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 74  bytes 518 (518.0 B)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+
+[other network devices follow]
+```
+
+The `flags` value shows the status. The interface `can0` in the example is currently disconnected. The `ip` commnad is used to configure and start the interface:
+
+```
+$ sudo ip link set can0 type can bitrate 1000000
+$ sudo ip link set up can0
+```
+
+The first command sets the CAN bitrate to 1000000 (1 Mbit/s). The second command enables the CAN interface. The output of ipconfig:
+
+```
+$ ipconfig can0
+can0: flags=193<UP,RUNNING,NOARP>  mtu 16
+        unspec 00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00  txqueuelen 10  (UNSPEC)
+        RX packets 18  bytes 130 (130.0 B)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 82  bytes 574 (574.0 B)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+```
+
+now shows the interface as *UP* and *RUNNING*. The interface can now receive and send messages.
+
+The Linux *can-utils* package, which is available for virtually any Linux distribution* provides utilities to interact with CAN interfaces, among them `cansend` and `candump`. Both tools have various options to control their behavior. Receiving CAN frames:
+
+* `candump can0` - outputs all messages with any identifier (filter and mask are set to 0h) to the console
+* `candump -c can0` - as above but prints the name of the interfaces in different colors (useful when monitoring multiple interfaces)
+* `candump -c -c can0` - as above but prints the entire output of the interfaces in different colors (useful when monitoring multiple interfaces)
+* `candump -t[a|d|z|A] can0` - add timestamp to output
+   * `a` - absolute timestamp (system time)
+   * `d` - delta timestamp (time between messages)
+   * `z` - incremental timestamp starting from 0
+   * `A` - absolute timestamp with date (system time)
+* `candump can0<filter>:<mask>` - use <filter> and <mask> to filter message indentifiers
+* `candump -h` - print options and instructions
+
+Transmitting CAN frames:
+
+* `cansend can0 <canid>#<data>` - send Classic CAN 2.0 data frame
+   * `canid` - 11-bit CAN bus identifier (3 characters in hexadecimal format)
+   * `data` - data of up to 8 bytes in hexadecimal format
+
+### CAN Troubleshooting
+
+CAN buses are pretty straight forward. If devices cannot exchange data over a CAN bus, the first things to check are:
+
+* Wiring: Ensure that the devices are correctly wired with CAN-L and CAN-H are correctly connected and that GND is connected too. Ground connection is required by the CAN standard.
+* CAN Standard: *Classic CAN 2.0* or *CAN FD (Flexible Data)*: While there are many commonalities between the two standards they are incompatible with each other. If one device operates using Classic CAN and the other CAN FD they are not able to exchange data.
+* Bitrate: Both devices must use the same bitrate. That is also true for CAN FD albeit devices can switch data rates.
+* Frame Format: While the identifier extension bit (IDE) dynamically switches between standar 11-bit message identifier and the extended 29-bit message identifier it is prudent to start with the basic 11-bit format on both sides.
+* Filter/Mask: Make sure that the receivers are set to the correct filter/mask and that the tranmsitters are sending messages with the correct identifiers to pass the filters. If in doubt, start with filter and mask set to 0h.
+
+CAN uses differntial signaling with a *recessive* state and a *dominant* state. In recessive state both, CAN-L and CAN-H, are at approximately biased 2.5V. During dominant state, the CAN-H signal is biased to approximately 3.5V and the CAN-L signal is biased to approximately 1.5V, resulting in an approximately 2V potential difference. CAN bus signals are relatively easy to trace with an oscilloscope:
+
+![CAN Trace](artwork/can-trace.png "CAN Trace")
+
+If you suspect that the CAN controllers are not outputting any signals connect a 2-channel oscilloscope:
+
+* Connect oscilloscope channel 1 to the CAN-H and channel 2 to the CAN-L signal. Also connect GND for both probes.
+* Set the probes attenuation factor to 1x (probes typically have a switch for that). Check the oscilloscope's scaling setting to match the probes' scaling.
+* Set the oscilloscope's vertical scaling to 1V per division. Choose DC coupling. Adjust the vertical zero point to -2.5V.
+* Set the oscilloscope's horizontal timing to 10us per division. This allows for a classical frame with 8 data bytes at 1 MBit/s bitrate to fit on the screen on most oscilloscopes.
+* Set the trigger level to 3V and adjust the trigger position to the left side of the screen (we like to choose the first divider)
+* Set the oscilloscope to free running trigger mode. Both signal lines should be in the center of the screen.
+* Set the oscilloscope to single trigger.
+* Send a CAN frame using `cansend`.
+
+The signal trace of the frame should now appear on the oscilloscope's screen which indicates that sending is working correctly at least from the device the send was issued from. If the receiving end is not getting any data, check the configuration.
 
 ## MQ Telemetry Transport (MQTT)
 
@@ -1700,7 +1870,7 @@ To test login through the system console and execute:
 
 ````
 root@ts-weighpoint:~# mosquitto_sub -h localhost -t tswp/rproc/rx &
-root@ts-weighpoint:~# mosquitto_pub -h localhost -t tswp/rproc/tx -m "hello wonderful world"
+root@ts-weighpoint:~# mosquitto_pub -h localhost -t tswp/rproc/tx -m "|echo|hello wonderful world"
 hello wonderful world
 ````
 
@@ -1712,4 +1882,162 @@ The command line parameters of the commands are:
 * `-t` - MQTT topic
 * `-m` - message (`mosquitto_pub` only)
 
+*Note:* The `localhost` is the default for mosquitto_sub and mosquitto_pub and therefore the parameter `-h` can be omitted.
+
+*Note:* Messages published to `tswp/rproc/tx` have to be formatted according to the messages types described in section [Message Types](#message-types).
+
 *Note:* If you would like to separate sending and receiving you can use a SSH connection as a second commandline console and execute the subscribe command on one console and the publish command on another. Please refer to [Logging in via SSH](#logging-in-via-ssh) for details on how to log into the system using SSH.
+
+#### MQTT-RPMsg Gateway Message Definitions and Examples
+
+The following sections explain the messages that can be sent via MQTT from Linux to the M core application. To follow the output on the M core console a serial terminal must be connected. See section [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware) for details.
+
+To see CAN frames sent to the CAN bus, conenct a USB-to-CAN adapter to your Linux system and follow the instructions in [CAN Bus Testing](#can-bus-testing) to configure it. Use `candump <canif>` to output received messages.
+
+##### Init Message
+
+The *init* message is sent by RPMsg driver when it loads on system startup. The message does not invoke any actual function on the M core firmware other than being printed to the M core console. It can be extended to carry out functions according to the message payload.
+
+On the Linux console enter:
+
+```
+root@ts-weighpoint:~# mosquitto_pub -t tswp/rproc/tx -m "|init|hello world"
+```
+
+The message text after the `|init|` identifier can be any ASCII text. Special characters need to be escaped as it is common.
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|init|hello world" [len : 17]
+INFO  [weighpoint_main.c](rpmsg_task:249) Init: hello world
+```
+
+##### Echo Message
+
+The *echo* message causes the M core firmware to send the received message payload back to the Linux system.
+
+On the Linux console enter:
+
+```
+root@ts-weighpoint:~# mosquitto_sub -t tswp/rproc/rx &
+root@ts-weighpoint:~# mosquitto_pub -t tswp/rproc/tx -m "|echo|hello universe"
+```
+
+The first command starts listening on the MQTT topic `tswp/rproc/rx` to which the MQTT-RPMsg Gateway publishes messages it receives from the M core firmware. The second command sends the message.
+
+The message text after the `|echo|` identifier can be any ASCII text. Special characters need to be escaped as it is common.
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|echo|hello universe" [len : 20]
+INFO  [weighpoint_main.c](rpmsg_task:333) Sent echo: "hello universe"
+```
+
+##### CAN Send Message
+
+The *cansend* message sends a CAN frame to the M core firmware which then outputs it to the CAN bus.
+
+On the Linux console enter:
+
+```
+root@ts-weighpoint:~# mosquitto_pub -t tswp/rproc/tx -m "|cansend|321#deadbeef"
+```
+
+The message text behind the `|cansend|` identifier must be in the format of `<canid>#<data>` with
+
+* `canid` - 11-bit CAN bus identifier (3 characters in hexadecimal format)
+* `data` - data of up to 8 bytes in hexadecimal format (up to 16 characters as each byte consists of two hexadecimal characters).
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|cansend|321#deadbeef" [len : 21]
+INFO  [weighpoint_main.c](rpmsg_task:264) Sending remote message to CAN: id <321> length <4> "deadbeef"
+```
+
+A Linux system with a USB-to-CAN adapter with `candump` shows the received CAN frame:
+
+```
+$ candump  can0
+  can0  321   [4]  DE AD BE EF
+```
+
+The M core firmware accepts messages that are two long to fit into one CAN frame (more than 8 bytes) but truncates them:
+
+```
+root@ts-weighpoint:~# mosquitto_pub -t tswp/rproc/tx -m "|cansend|321#112233445566778899AAAA"
+```
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|cansend|321#112233445566778899AAAA" [len : 35]
+INFO  [weighpoint_main.c](rpmsg_task:264) Sending remote message to CAN: id <321> length <11> "112233445566778899AAAA"
+ERROR [weighpoint_main.c](rpmsg_task:287) Message truncated: 11 > 8
+```
+
+The Linux system with the USB-to-CAN adapter receives:
+
+```
+$ candump  can0
+  can0  321   [8]  11 22 33 44 55 66 77 88
+```
+
+##### CAN Receive Message
+
+CAN frames sent from a device on the CAN bus are received by the M core firmware and sent to the Linux system.
+
+On the Linux console enter:
+
+```
+$ mosquitto_sub -t tswp/rproc/rx
+```
+
+This command subscribes to messages received from the M core firmware.
+
+On the Linux system with the USB-to-CAN adapter enter:
+
+```
+$ cansend can0 123#11eeffdeadbeef
+```
+
+For how to use `cansend` refer to [CAN Bus Testing](#can-bus-testing). By default, the M core firmware only listens to CAN messages with the identifier *123h*.
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](can_task:512) Sending CAN message to remote <1024>: "122#11eeffdeadbeef" [len : 18]
+```
+
+The linux console now shows:
+
+```
+root@ts-weighpoint:~# mosquitto_sub -t tswp/rproc/rx
+122#11eeffdeadbeef
+```
+
+##### CAN Receive Buffer Message
+
+CAN filter and mask for receiving CAN frames can be set using the *canrxmb* message.
+
+On the Linux console enter:
+
+```
+root@ts-weighpoint:~# mosquitto_pub -t tswp/rproc/tx -m "|canrxmb|122#7fe"
+```
+
+The message text behind the `|canrxmb|` identifier must be in the format of `<cfilter>#<mask>` with
+
+* `filter` - 11-bit CAN bus identifier filter (3 characters in hexadecimal format)
+* `mask` - 11-bit mask for the filter bits (3 characters in hexadecimal format)
+
+The output on the M core console is:
+
+```
+INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|canrxmb|122#7fe" [len : 16]
+INFO  [weighpoint_main.c](rpmsg_task:314) Setting CAN RX MB: filter <0x122>, mask <0x7fe>
+```
+
+For details on CAN bus identifiers and filtering, refer to [CAN Bus](#can-bus).
