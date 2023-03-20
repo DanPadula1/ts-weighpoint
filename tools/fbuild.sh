@@ -88,18 +88,30 @@ export ARMGCC_DIR=${FW_PATH}/toolchains/${TOOLCHAIN}
 printf "Building FreeRTOS image from ${SRC_PATH}...\n\n"
 pushd ${SRC_PATH}/armgcc >/dev/null 2>/dev/null
 sh build_ddr_${IMAGETYPE}.sh
+grep -iF 'error' build_log.txt
 if [ $? -eq 0 ]; then
+   printf "\n"
+   printf "FAIL: Building failed.\n"
+   printf "\n\n"
+   cleanup
+   popd >/dev/null 2>/dev/null
+   exit 1
+fi
+
+if [ -d ${YP_DEPLOY_PATH} ]; then
    cp ddr_${IMAGETYPE}/${IMAGE} ${YP_DEPLOY_PATH}
    rm ${YP_DEPLOY_PATH}/${FWNAME}
    ln -s ${IMAGE} ${YP_DEPLOY_PATH}/${FWNAME}
    printf "\n"
-   printf "SUCCESS: Bulding complete.\n"
+   printf "SUCCESS: Bulding complete. Binary copied to: ${YP_DEPLOY_PATH}\n"
    printf "\n\n"
    cleanup
    popd >/dev/null 2>/dev/null
    exit 0
 else
-   printf "FAIL\n"
+   printf "\n"
+   printf "FAIL: Bulding complete. Cannot copy binary to: ${YP_DEPLOY_PATH}\n"
+   printf "\n\n"
    cleanup
    popd >/dev/null 2>/dev/null
    exit 1

@@ -5,7 +5,7 @@
 # Variables Section
 
 # List of target machines
-MACHINES=("verdin-imx8mm" "verdin-imx8mp")
+MACHINES=("verdin-imx8mp" "verdin-imx8mm")
 
 # List of target images
 IMAGES=("core-image-weighpoint")
