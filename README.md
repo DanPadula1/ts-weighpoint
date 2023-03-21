@@ -50,8 +50,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Querying Installed Packages](#querying-installed-packages)
     -   [Installing Packages](#installing-packages)
     -   [Removing Installed Packages](#removing-installed-packages)
-    -   [Upgrading Installed
-        Packages](#upgrading-installed-packages)
+    -   [Upgrading Installed Packages](#upgrading-installed-packages)
 -   [Application Development](#application-development)
 -   [Software Development Kit (SDK)](#software-development-kit-sdk)
 -   [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
@@ -67,6 +66,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [CAN Bus](#can-bus)
     -   [CAN Bus Testing](#can-bus-testing)
     -   [CAN Troubleshooting](#can-troubleshooting)
+    -   [Application Development](#application-development)
 -   [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
     -   [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
     -   [Message Broker Security](#message-broker-security)
@@ -85,6 +85,7 @@ Version     | Date       | Author             | Description
 1.4         | 2023/03/03 | Rudolf J Streif    | Firmware integration, move from Zephyr to FreeRTOS
 1.5         | 2023/03/10 | Rudolf J Streif    | MQTT-RPMsg Gateway
 1.6         | 2023/03/17 | Rudolf J Streif    | M Core Application: CAN Integration
+1.7         | 2023/03/21 | Rudolf J Streif    | Updates for M Core Application Development, MQTT Web Application
 
 
 
@@ -1836,6 +1837,73 @@ If you suspect that the CAN controllers are not outputting any signals connect a
 
 The signal trace of the frame should now appear on the oscilloscope's screen which indicates that sending is working correctly at least from the device the send was issued from. If the receiving end is not getting any data, check the configuration.
 
+### Application Development
+
+The FreeRTOS application source code, the FreeRTOS SDK, and the toolchain are located in `ts-weighpoint/firmware`:
+
+* `sdk` - FreeRTOS SDK
+* `src` - Application source code
+* `toolchains` - Toolchains
+
+It is possible to have multiple toolchains for differnt target architectures. Currently, only the toolchain for Cortex M cores is installed: `arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi`. The `src` directory contains the subdirectory `weighpoint` with the source code of the Weighpoint M core application.
+
+The application's main source file is `weighpoint_main.c`. The other files in the directory are configuration files for FreeRTOS and the hardware.
+
+#### Logging
+
+The application implements a logging mechanism using C preprocessor macros. The mechanism supports the logging levels:
+
+* `NO_LOG` - logging turned off
+* `ERROR_LEVEL` - error messages
+* `INFO_LEVEL` - info messages
+* `DEBUG_LEVEL` - debug messages
+
+The logging level can be selected by setting the macro `LOG_LEVEL` to one of the logging levels above. This can be done by changing the assignment in the source file or by passing the `LOG_LEVEL` variable to the build command.
+
+All messages are printed to the processor's serial console. Logging is useful for development when a serial console is attached to the board. For production builds it is prudent to turn off logging by setting `LOG_LEVEL` to `NO_LOG`. This also reduces the size of the firmware image as all logging statements are macros and will be removed when logging is not enabled.
+
+The logging level `DEBUG_LEVEL` is the highest logging level. A higher logging level also enables all lower logging levels:
+
+* `DEBUG_LEVEL` - debug, info, and error messages are printed
+* `INFO_LEVEL` - info and error messages are printed
+* `ERROR_LEVEL` - only error messages are printed
+
+To insert logging statements into code, use these macros:
+
+* `LOG_ERROR` - insert an error message
+* `LOG_INFO` - insert an info message
+* `LOG_DEBUG` - insert a debug message
+
+Any of these macros can be used like C `printf` statements:
+
+```
+LOG_INFO("This is an info message");
+LOG_ERROR("This is an error message. Reason: %s", reason);
+LOG_DEBUG("Function returned code: %d", retval);
+```
+
+There is no need to add a newline to the end of the message as the macros add it automatically.
+
+Log messages are prefixed with the log level, the source code module name, the function name, and the source line number in the form:
+
+```
+INFO  [weighpoint_main.c](main:255) This is an info message
+ERROR [weighpoint_main.c](main:256) This is an error message. Reason: it's raining outside
+DEBUG [weighpoint_main.c](main:260) Function returned code: 0
+```
+
+#### Configuration
+
+The Weighpoint FreeRTOS application can be configures through a couple of C preprocessor macros:
+
+* `LOCAL_EPT_ADDR` - RPMsg endpoint address. This number corresponds to the `/dev/ttyRPMSG` device name. The default setting is `30` resulting in `/dev/ttyRPMSG30`.
+* `CAN_IF` - CAN bus controller index. Can be either `1` or `2` for the two CAN bus controllers of the SoC. The default setting is `1`. Changing it will also require to change the Linux device tree.
+* `USE_CANFD` - Enable CAN FD mode. Can be either `0` for Classical CAN or `1` for CAN FD. The default setting is `0`. Requires that the entire CAN bus is CAN FD capable.
+* `RX_MB_DEFAULT_FILTER` - Sets the default CAN indentifier filter. See [CAN Bus](#can-bus) for details.
+* `RX_MB_DEFAULT_MASK` - Sets the default CAN indentifier mask. See [CAN Bus](#can-bus) for details.
+* `RX_DELAY` - Sets the CAN receive task interval. The default is 500ms.
+
+
 ## MQ Telemetry Transport (MQTT)
 
 MQTT is a lightweight, publish-subscribe, machine-to-machine network protocol for message queue service. MQTT uses a broker to relay messages between clients. The Weighpoint system uses MQTT to send messages between local software components. The message broker on the Weighpoint system is [Eclipse Mosquitto](https://mosquitto.org/), an open-source MQTT message broker that implements MQTT protocol versions 5.0, 3.1.1, and 3.1.
@@ -1851,7 +1919,14 @@ The Weighpoint topic hierachy starts with `tswp`. The currently defined topics a
 
 ### Message Broker Security
 
-While MQTT supports client authentication and authorization it is currently not implemented. All clients are running locally on the Weighpoint system and the Mosquitto broker only accepts connections from local clients. Message broker security will be added to a future release.
+The Mosquitto MQTT broker listens on these ports for incoming connections:
+
+* `1883` - native MQTT protocol
+* `9001` - MQTT over web sockets
+
+While MQTT supports client authentication and authorization, it is currently not implemented. All clients are running locally on the Weighpoint system and the Mosquitto broker only accepts connections from local clients using the native MQTT protocol on port `1883`. The Mosquitto MQTT broker does not allow binding the web socket port to a particular network interface. Therefore, it accepts connections on port `9001` from any client on all network interfaces.
+
+Message broker security will be added to a future release.
 
 ### MQTT-RPMsg Gateway
 
@@ -2041,3 +2116,51 @@ INFO  [weighpoint_main.c](rpmsg_task:314) Setting CAN RX MB: filter <0x122>, mas
 ```
 
 For details on CAN bus identifiers and filtering, refer to [CAN Bus](#can-bus).
+
+### MQTT Web Application
+
+The Weighpoint system has the *LigHTTP* webserver installed. Through this server it can serve web pages to clients to provide a remote monitoring and user interface. To exchange data with the system the web applications can connect to the MQTT broker using the web socket interface. A demo application is included with the system.
+
+#### Usage
+
+The application is a simple web form to demonstrate sending and receiving MQTT messages from within a web browser. The application can be accessed by either entering `http://ts-weighpoint` or `http://<ip-address>` with the IP address of the Weighpoint system into the address bar of a web browser running on another system connected to the same network:
+
+![MQTT Web](artwork/tswp-web.png "MQTT Web")
+
+The host name is pre-pooulated with `ts-weighpoint`. Using this host name will work on networks whose name server accepts a client's host name for name resolution. Otherwise the IP address can be used.
+
+To use the web application, a connection to the MQTT broker has to be established first by either using the default settings for host name, port, and subscription topic or by entering values. The values for user name and password can be left empty. They are currently not in use as the Mosquitto MQTT server does not require authentication at this time. On a successful connection the message box shows:
+
+```
+Connecting: host: ts-weighpoint, port: 9001, client id: tswp-client-52
+Subscribing to Topic: tswp/rproc/rx
+```
+
+The `client id` is arbitrarily generated by the web form. You can publish a message by entering it into the section *Publish Topic and Message*. For details refer to [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples). Echo messages are routed to the M core application and echoed back:
+
+```
+Topic Pub: tswp/rproc/tx, Message: |echo|Hello World
+Topic Sub: tswp/rproc/rx, Message : Hello World
+```
+
+The web application demonstrates how MQTT messages can be sent from the web form as well as asynchronously be received which is important for a monitoring web UI where the state of the monitored system can change without first submitting data from the form. For example, if a CAN message is received by the CAN controller and M core it is displayed in the message box without the need to refresh the web page.
+
+#### Development
+
+The demo application can be used as a basis for development of a production application. Its source code is located in `ts-weighpoint/layers/meta-thayerscale-distro/recipes-application/tswp-web/files` and consists of these files:
+
+* `tswp.html` - the HTML web page
+* `style.css` - the CSS to format the web page
+* `tswp.js` - Java script functions to support the web page
+* `paho-mqtt.js` - [Eclipse Paho Java Script MQTT](https://www.eclipse.org/paho/index.php?page=clients/js/index.php) client library
+
+The Java script functions in `tswp.js` implement the functionality to connect to and disconnect from the MQTT broker, to send messages and callback functions for status changes and receiving messages:
+
+* `function startConnect()` - executed when the *Connect* button is pressed
+* `function startDisconnect()` - executed when the *Disconnect* button is pressed
+* `function publishMessage()` - executed when the *Publish* button is pressed
+* `function onConnect()` - callback executed when the connection to the MQTT broker has been established
+* `function onConnectionLost(responseObject)` - callback executed when the connection to the MQTT has been interrupted
+* `function onMessageArrived(message)` - callback executed when a message from the MQTT broker has been received
+
+The functions use functions and objects from the Eclipse Paho Java Script MQTT library. This library has to be present in the document root of the web server. It is currently installed with the demo web application in the same directory of the document root.
