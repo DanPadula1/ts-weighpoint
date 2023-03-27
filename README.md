@@ -44,8 +44,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Hardware Clocks](#hardware-clocks)
 -   [Hardware configuration](#hardware-configuration)
     -   [I2C Bus](#i2c-bus)
--   [Root File System
-    Configuration](#root-file-system-configuration)
+-   [Root File System Configuration](#root-file-system-configuration)
 -   [Package Management](#package-management)
     -   [Querying Installed Packages](#querying-installed-packages)
     -   [Installing Packages](#installing-packages)
@@ -58,7 +57,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
     -   [Restoring TEZI](#restoring-tezi)
     -   [Image Feeds](#image-feeds)
--   [FreeRTOS Build](#freertos-build)
+-   [FreeRTOS Firmware Image for M Core](#freertos-firmware-image-for-m-core)
     -   [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
     -   [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
     -   [Remote Processor Messaging](#remote-processor-messaging)
@@ -72,6 +71,9 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [Message Broker Security](#message-broker-security)
     -   [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
     -   [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples)
+-   [Additional System Components](#additional-system-components)
+    -   [OpENer](#opener)
+    -   [Profinet](#profinet)
 
 
 ## History
@@ -86,6 +88,7 @@ Version     | Date       | Author             | Description
 1.5         | 2023/03/10 | Rudolf J Streif    | MQTT-RPMsg Gateway
 1.6         | 2023/03/17 | Rudolf J Streif    | M Core Application: CAN Integration
 1.7         | 2023/03/21 | Rudolf J Streif    | Updates for M Core Application Development, MQTT Web Application
+1.8         | 2023/03/22 | Rudolf J Streif    | Integration of OpENer and Profinet
 
 
 
@@ -1555,7 +1558,7 @@ to
 ```
 
 
-## FreeRTOS Build
+## FreeRTOS Firmware Image for M Core
 
 This section describes how to use the integrated FreeRTOS build system to create firmware images for the M core on the SoC.
 
@@ -2164,3 +2167,59 @@ The Java script functions in `tswp.js` implement the functionality to connect to
 * `function onMessageArrived(message)` - callback executed when a message from the MQTT broker has been received
 
 The functions use functions and objects from the Eclipse Paho Java Script MQTT library. This library has to be present in the document root of the web server. It is currently installed with the demo web application in the same directory of the document root.
+
+
+## Additional System Components
+
+This section describes the integration of additional, non-standard open-source system components.
+
+### OpENer
+
+OpENer is an open-source Ethernet/IP stack for I/O adapter devices. It has orginally been developed by *Rockwell Automation, Inc.* and is licensed under an adapted BSD style license. OpENer supports multiple I/O and explicit connections and include the necessary objects and services to make EthernetIP-compliant products as defined in [The Etnernet/IP Specification](https://www.odva.org/wp-content/uploads/2020/05/PUB00213R0_EtherNetIP_Developers_Guide.pdf) published by [ODVA](http://www.odva.org/).
+
+OpENer is built using the recipe in `ts-weighpoint/layers/meta-thayerscale-distro/recipes-connectivity/opener`. The recipe builds the OpENer source code from [OpENer's GitHub repository](https://github.com/EIPStackGroup/OpENer).
+
+The default package `opener` includes the OpENer runtime libraries. The package `opener-sample` provides the sample application `OpENer`.
+
+The OpENer sample application implements a sample adapter. It can be started with
+
+```
+root@ts-weighpoint:~# OpENer eth0
+```
+
+which launches the application listening on interface `eth0` for incoming requests from an Ethernet/IP scanner. The sample application creates the following Ethernet/IP assemblies (CIP objects):
+
+* Input Assembly - 100 (0x64)
+* Output Assembly - 150 (0x96)
+* Configuration Assembly - 151 (0x97)
+* Heartbeat Input-only Assembly - 152 (0x98)
+* Heartbeat Listen-only Assembly - 152 (0x99)
+* Explicit Message Assebmly - 154 (0x9A)
+
+The device and assemblies can be queried and accessed with an Ethernet/IP scanner. For testing purposes we used the [Hilscher Ethernet/IP Tool](https://kb.hilscher.com/pages/viewpage.action?pageId=97444743) which is free software but only available for Windows systems.
+
+![Hilscher Ethernet/IP Tool](artwork/hilscher-eip-tool.png "Hilscher Ethernet/IP Tool")
+
+To test connectivity to the OpENer adapter running on the Weighpoint system enter the IP address or hostname into the field *Target Node IPv4 address* and click on the button *Send ListIdentity Request (UDP boradcast)*. The tool will find the Weighpoint system and show it in the box *List of identified devices*. Clicking on the device list entry will show the device parameters in the box *Selected target device*.
+
+### Profinet
+
+Profinet is another industrial Ethernet solution. The Profinet stack built by the recipe in `ts-weighpoint/layers/meta-thayerscale-distro/recipes-connectivity/profinet` has been developed by *RT Labs*. The project is licensed under a modified GPLv3. The recipe builds the source code from [Profinet's GitHub repository](https://github.com/rtlabs-com/p-net).
+
+The default package `profinet` includes the runtime libraries. The package `profinet-sample` provides the sample application `pn_dev`. The sample application implements a simple sample device with simulated LEDs. The sample application calls the script `set_profinet_leds` to simulate the LED status changes. There is also a script `set_network_parameters` which attempts to set the network parameters of the host system. This script is developed for Ubuntu systems and will not work with the Weighpoint system. There is, however, no need to change the network parameters of the system. The script is only included for completeness.
+
+The Profinet sample application can be started with
+
+```
+root@ts-weighpoint:~# pn_dev
+```
+
+To test connectivity to the Profinet device we used [Profinet Commander](https://profinetcommander.com/) which is free software. Starting the software shows its main window:
+
+![Profinet Commander Main Window](artwork/profinet-commander-1.png "Profinet Commander Main Window")
+
+To discover Profinet devices on the network click the *Browse* button and in the browse window click on the *DCP Indentify All* button. The *PROFINET Device List* box should then show the identified device.
+
+![Profinet Commander Browse Window](artwork/profinet-commander-2.png "Profinet Commander Browse Window")
+
+Selecting the device and clicking on the *Start LED Flash* button executes the `set_profinet_leds` script. The script simply creates files for the two simulated LEDs in the directory from where `pn_dev` was started.

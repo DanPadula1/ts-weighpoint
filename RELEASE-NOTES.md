@@ -153,6 +153,18 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
 
+## Release 2023-03-24
+
+### LigHTTPd and MQTT Websockets
+This release integrates the web server LigHTTPd together with a sample web application that connects to the Mosquitto MQTT server using websockets. The sample web application is automatically loaded into the browser when given the hostname (*ts-weighpoint*, if the DHCP server of the network resolves hostnames received by clients) or alternatively the IP address.
+
+### Ethernet/IP Device Stack Integration
+This release integrates the OpENer Ethernet/IP device stack developed by Rockwell Automation and released as open source. In addition to the shared libraries for runtime and header files for development there is a sample device adapter called *OpENer* to demonstrate the functionality. The sample application is only installed in the development image. The production image does not include it but only the runtime libraries.
+
+### Profinet Device Stack Integration
+This release integrates the Profinet device stack developed by RT-Labs and released as open source. In addition to the shared libraries for runtime and header files for development there is a sample device adapter called *pn_dev* to demonstrate the functionality. The sample application is only installed in the development image. The production image does not include it but only the runtime libraries.
+
+
 ## Release 2023-03-17
 
 ### M Core Firmware
