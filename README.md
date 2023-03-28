@@ -65,7 +65,7 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
     -   [CAN Bus](#can-bus)
     -   [CAN Bus Testing](#can-bus-testing)
     -   [CAN Troubleshooting](#can-troubleshooting)
-    -   [Application Development](#application-development)
+    -   [FreeRTOS Application Development](#freertos-application-development)
 -   [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
     -   [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
     -   [Message Broker Security](#message-broker-security)
@@ -1840,7 +1840,7 @@ If you suspect that the CAN controllers are not outputting any signals connect a
 
 The signal trace of the frame should now appear on the oscilloscope's screen which indicates that sending is working correctly at least from the device the send was issued from. If the receiving end is not getting any data, check the configuration.
 
-### Application Development
+### FreeRTOS Application Development
 
 The FreeRTOS application source code, the FreeRTOS SDK, and the toolchain are located in `ts-weighpoint/firmware`:
 
