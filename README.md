@@ -1848,9 +1848,21 @@ The FreeRTOS application source code, the FreeRTOS SDK, and the toolchain are lo
 * `src` - Application source code
 * `toolchains` - Toolchains
 
-It is possible to have multiple toolchains for differnt target architectures. Currently, only the toolchain for Cortex M cores is installed: `arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi`. The `src` directory contains the subdirectory `weighpoint` with the source code of the Weighpoint M core application.
+It is possible to have multiple toolchains for differnt target architectures. Currently, only the toolchain for Cortex M cores is installed: `arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi`. The `src` directory contains the subdirectory `weighpoint` with the source code of the Weighpoint M core application. Inside that subdirectory are:
 
-The application's main source file is `weighpoint_main.c`. The other files in the directory are configuration files for FreeRTOS and the hardware.
+* Subdirectory `armgcc`: contains the build scripts and CMake configuration files
+* Source files:
+  * `board.c`/`board.h`: Target hardware configuraiton and initialization
+  * `clock_config.c`/`clock_config.h`: Target hardware clock configuration
+  * `FreeRTOSConfig.h`: FreeRTOS configuration settings
+  * `fsl_iomux.h`: I/O multiplexer configuration
+  * `pin_mux.c`/`pin_mux.h`: Pin multiplexer configuration
+  * `remoteproc.h`: Remote processor framework configuration
+  * `rpmsg_config.h`: RPMsg configuration
+  * `rsc_table.c`/`rsc_table.h`: Resource table for remote processor framework
+  * `weighpoint.c`: Weighpoint FreeRTOS application
+
+The Weighpoint FreeRTOS application is a multi-tasking application handling receiving and transmitting via RPMsg and receiving and transmitting CAN messages.
 
 #### Logging
 
@@ -1905,6 +1917,39 @@ The Weighpoint FreeRTOS application can be configures through a couple of C prep
 * `RX_MB_DEFAULT_FILTER` - Sets the default CAN indentifier filter. See [CAN Bus](#can-bus) for details.
 * `RX_MB_DEFAULT_MASK` - Sets the default CAN indentifier mask. See [CAN Bus](#can-bus) for details.
 * `RX_DELAY` - Sets the CAN receive task interval. The default is 500ms.
+
+#### Building
+
+The build script `fbuild.sh` executes building the FreeRTOS application by calling either the `build_ddr_debug.sh` or `build_ddr_release.sh` scipts in the `armgcc` subdirectory. You can call these scripts directly. However, before building the variable `ARMGCC_DIR` must be set to point to the toolchain:
+
+```
+$ export ARMGCC_DIR=/<path-to>/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+```
+
+The path must be an absolute path.
+
+To build change to the `argmgcc` directory and execute the build script. After building the firmware binaries are located in a subdirectory called `ddr_debug` for the debug build and `ddr_release` for the release build. The build scripts build two binaries:
+
+* `weighpoint_rtos_imxcm7.bin`: Direct load binary to be copied directly to the start address in memory
+* `weighpoint_rtos_imxcm7.elf`: ELF binary for loading with an ELF loader
+
+#### Executing
+
+To execute the firmware binary it must be copied to the Weighpoint target system's `/boot` directory. For that purpose the `tools` directory contains the script `targetcopy.sh`. From the `ts-weighpoint` directory execute:
+
+```
+$ tools/targetcopy.sh root firmware/src/weighpoint/armgcc/ddr_debug/weighpoint_rtos_imxcm7.bin /boot/rproc_fw.ddr.bin
+```
+
+The script uses the `scp` command and expects the following parameters:
+
+* *user* - name of the user to log in under
+* *source file* - the file to copy
+* *destination* - the destination name/directory to copy the file to
+
+Since the u-boot bootloader for the Linux system also loads the firmware into the M core the *destination* must be `/boot/rproc_fw.ddr.bin`. The u-boot bootloader expects exactly that firmware file otherwise it cannot find and load it.
+
+The firmware is loaded into the M core when the system boots. To load a new firmware after copying it to the system reboot the system.
 
 
 ## MQ Telemetry Transport (MQTT)

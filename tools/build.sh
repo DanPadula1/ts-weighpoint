@@ -11,7 +11,7 @@ MACHINES=("verdin-imx8mp" "verdin-imx8mm")
 IMAGES=("core-image-weighpoint")
 
 # List of target image types
-IMAGETYPES=("production" "development" "sdk")
+IMAGETYPES=("production" "development" "standalone sdk" "qt sdk")
 
 
 # Code Section
@@ -59,8 +59,12 @@ select_image_type () {
             IMAGETYPE="-dev"
          break
 	      ;;
-	      "sdk")
+	      "standalone sdk")
             IMAGETYPE="-sdk"
+         break
+         ;;
+	      "qt sdk")
+            IMAGETYPE="-qt6"
          break
 	      ;;
 	      *)
@@ -93,6 +97,8 @@ POSTCONF="conf/${POSTCONF}.conf"
 if [ "${IMAGETYPE}" == "-sdk" ]; then
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}-dev
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}-dev -c populate_sdk
+elif [ "${IMAGETYPE}" == "-qt6" ]; then
+   MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k meta-toolchain${IMAGETYPE}
 else
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}${IMAGETYPE}
 fi

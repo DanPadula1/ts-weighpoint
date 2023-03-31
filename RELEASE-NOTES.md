@@ -12,6 +12,16 @@ Release notes for the Linux operating system stack for Thayer Scale Weighpoint.
 -   [Flashing Images](#flashing-images)
     -   [Flashing on Linux Systems](#flashing-on-linux-systems)
     -   [Flashing on Windows Systems](#flashing-on-windows-systems)
+-   [Release 2023-03-24](#release-2023-03-24)
+    -   [LigHTTPd and MQTT Websockets](#lighttpd-and-mqtt-websockets)
+    -   [Ethernet/IP Device Stack Integration](#ethernetip-device-stack-integration)
+    -   [Profinet Device Stack Integration](#profinet-device-stack-integration)
+-   [Release 2023-03-17](#release-2023-03-17)
+    -   [M Core Firmware Updates](#m-core-firmware-updates)
+-   [Release 2023-03-10](#release-2023-03-10)
+    -   [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
+-   [Release 2023-03-03](#release-2023-03-03)
+    -   [M Core Firmware](#m-core-firmware)
 -   [Release 2023-01-13](#release-2023-01-13)
     -   [Toradex Easy Installer (TEZI) Images](#toradex-easy-installer-tezi-images)
 -   [Release 2023-01-02](#release-2023-01-02)
@@ -167,7 +177,7 @@ This release integrates the Profinet device stack developed by RT-Labs and relea
 
 ## Release 2023-03-17
 
-### M Core Firmware
+### M Core Firmware Updates
 The M core firmware has been substanially extended to be able to send messages to and receive messages from a CAN bus.
 
 
@@ -179,7 +189,7 @@ This release adds the MQTT-RPMsg Gateway to the Weighpoint system. The gateway a
 
 ## Release 2023-03-03
 
-### M7 Core Firmware
+### M Core Firmware
 This release adds building and executing the M7 core firmware based on FreeRTOS. The M7 core firmware is integrated into building the image files for the Verdin modules. The firmware is started on boot by the u-boot bootloader. The current firmware establishes an RPMsg channel with the A53 core. Linux applications can communicate with the firmware through a tty device.
 
 
