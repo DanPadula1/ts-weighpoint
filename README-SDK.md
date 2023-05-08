@@ -1,3 +1,6 @@
+![ibeeto](artwork/ibeeto-logo.png "ibeeto")
+
+
 # Thayer Scale Weighpoint Yocto Project Software Development Kit (SDK)
 
 Instructions for the Yocto Project Software Development Kit (SDK).
