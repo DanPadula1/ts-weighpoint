@@ -1,4 +1,4 @@
-![ibeeto](artwork/ibeeto-logo.png "ibeeto")
+![ibeeto](../artwork/ibeeto-logo.png "ibeeto")
 
 
 # Thayer Scale Weighpoint Yocto Project Software Development Kit (SDK)

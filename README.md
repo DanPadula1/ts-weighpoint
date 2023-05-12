@@ -9,14 +9,10 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
 
 -   [History](#history)
 -   [User Setup](#user-setup)
-    -   [Generating a new SSH key
-        pair](#generating-a-new-ssh-key-pair)
-    -   [Adding ibeeto Gitlab to your SSH
-        configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
-    -   [Adding your SSH key to
-        ssh-agent](#adding-your-ssh-key-to-ssh-agent)
-    -   [Adding your SSH key to your ibeeto Gitlab
-        account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
+    -   [Generating a new SSH key pair](#generating-a-new-ssh-key-pair)
+    -   [Adding ibeeto Gitlab to your SSH configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
+    -   [Adding your SSH key to ssh-agent](#adding-your-ssh-key-to-ssh-agent)
+    -   [Adding your SSH key to your ibeeto Gitlab account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
     -   [Testing your SSH connection](#testing-your-ssh-connection)
 -   [Workstation Setup](#workstation-setup)
     -   [Debian and Ubuntu](#debian-and-ubuntu)
@@ -89,6 +85,7 @@ Version     | Date       | Author             | Description
 1.6         | 2023/03/17 | Rudolf J Streif    | M Core Application: CAN Integration
 1.7         | 2023/03/21 | Rudolf J Streif    | Updates for M Core Application Development, MQTT Web Application
 1.8         | 2023/03/22 | Rudolf J Streif    | Integration of OpENer and Profinet
+1.9         | 2023/05/11 | Rudolf J Streif    | Moved FreeRTOS Application Development to its own README
 
 
 
@@ -1348,7 +1345,7 @@ The SDK installer is a self-contained shell script named `<distribution>-<host s
 For distribution of an SDK you need to provide the following to your developers:
 
 * SDK installer as determined above e.g. `weighpoint-glibc-x86_64-core-image-weighpoint-dev-armv8a-toolchain-0.0.1.sh.
-* The document [README-SDK](README-SDK.md) with instructions for SDK usage.
+* The document [README-SDK](docs/README-SDK.md) with instructions for SDK usage.
 
 
 ## Toradex Easy Installer (TEZI)
@@ -1780,10 +1777,10 @@ $ sudo ip link set can0 type can bitrate 1000000
 $ sudo ip link set up can0
 ```
 
-The first command sets the CAN bitrate to 1000000 (1 Mbit/s). The second command enables the CAN interface. The output of ipconfig:
+The first command sets the CAN bitrate to 1000000 (1 Mbit/s). The second command enables the CAN interface. The output of ifconfig:
 
 ```
-$ ipconfig can0
+$ ifconfig can0
 can0: flags=193<UP,RUNNING,NOARP>  mtu 16
         unspec 00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00  txqueuelen 10  (UNSPEC)
         RX packets 18  bytes 130 (130.0 B)
@@ -1842,115 +1839,7 @@ The signal trace of the frame should now appear on the oscilloscope's screen whi
 
 ### FreeRTOS Application Development
 
-The FreeRTOS application source code, the FreeRTOS SDK, and the toolchain are located in `ts-weighpoint/firmware`:
-
-* `sdk` - FreeRTOS SDK
-* `src` - Application source code
-* `toolchains` - Toolchains
-
-It is possible to have multiple toolchains for differnt target architectures. Currently, only the toolchain for Cortex M cores is installed: `arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi`. The `src` directory contains the subdirectory `weighpoint` with the source code of the Weighpoint M core application. Inside that subdirectory are:
-
-* Subdirectory `armgcc`: contains the build scripts and CMake configuration files
-* Source files:
-  * `board.c`/`board.h`: Target hardware configuraiton and initialization
-  * `clock_config.c`/`clock_config.h`: Target hardware clock configuration
-  * `FreeRTOSConfig.h`: FreeRTOS configuration settings
-  * `fsl_iomux.h`: I/O multiplexer configuration
-  * `pin_mux.c`/`pin_mux.h`: Pin multiplexer configuration
-  * `remoteproc.h`: Remote processor framework configuration
-  * `rpmsg_config.h`: RPMsg configuration
-  * `rsc_table.c`/`rsc_table.h`: Resource table for remote processor framework
-  * `weighpoint.c`: Weighpoint FreeRTOS application
-
-The Weighpoint FreeRTOS application is a multi-tasking application handling receiving and transmitting via RPMsg and receiving and transmitting CAN messages.
-
-#### Logging
-
-The application implements a logging mechanism using C preprocessor macros. The mechanism supports the logging levels:
-
-* `NO_LOG` - logging turned off
-* `ERROR_LEVEL` - error messages
-* `INFO_LEVEL` - info messages
-* `DEBUG_LEVEL` - debug messages
-
-The logging level can be selected by setting the macro `LOG_LEVEL` to one of the logging levels above. This can be done by changing the assignment in the source file or by passing the `LOG_LEVEL` variable to the build command.
-
-All messages are printed to the processor's serial console. Logging is useful for development when a serial console is attached to the board. For production builds it is prudent to turn off logging by setting `LOG_LEVEL` to `NO_LOG`. This also reduces the size of the firmware image as all logging statements are macros and will be removed when logging is not enabled.
-
-The logging level `DEBUG_LEVEL` is the highest logging level. A higher logging level also enables all lower logging levels:
-
-* `DEBUG_LEVEL` - debug, info, and error messages are printed
-* `INFO_LEVEL` - info and error messages are printed
-* `ERROR_LEVEL` - only error messages are printed
-
-To insert logging statements into code, use these macros:
-
-* `LOG_ERROR` - insert an error message
-* `LOG_INFO` - insert an info message
-* `LOG_DEBUG` - insert a debug message
-
-Any of these macros can be used like C `printf` statements:
-
-```
-LOG_INFO("This is an info message");
-LOG_ERROR("This is an error message. Reason: %s", reason);
-LOG_DEBUG("Function returned code: %d", retval);
-```
-
-There is no need to add a newline to the end of the message as the macros add it automatically.
-
-Log messages are prefixed with the log level, the source code module name, the function name, and the source line number in the form:
-
-```
-INFO  [weighpoint_main.c](main:255) This is an info message
-ERROR [weighpoint_main.c](main:256) This is an error message. Reason: it's raining outside
-DEBUG [weighpoint_main.c](main:260) Function returned code: 0
-```
-
-#### Configuration
-
-The Weighpoint FreeRTOS application can be configures through a couple of C preprocessor macros:
-
-* `LOCAL_EPT_ADDR` - RPMsg endpoint address. This number corresponds to the `/dev/ttyRPMSG` device name. The default setting is `30` resulting in `/dev/ttyRPMSG30`.
-* `CAN_IF` - CAN bus controller index. Can be either `1` or `2` for the two CAN bus controllers of the SoC. The default setting is `1`. Changing it will also require to change the Linux device tree.
-* `USE_CANFD` - Enable CAN FD mode. Can be either `0` for Classical CAN or `1` for CAN FD. The default setting is `0`. Requires that the entire CAN bus is CAN FD capable.
-* `RX_MB_DEFAULT_FILTER` - Sets the default CAN indentifier filter. See [CAN Bus](#can-bus) for details.
-* `RX_MB_DEFAULT_MASK` - Sets the default CAN indentifier mask. See [CAN Bus](#can-bus) for details.
-* `RX_DELAY` - Sets the CAN receive task interval. The default is 500ms.
-
-#### Building
-
-The build script `fbuild.sh` executes building the FreeRTOS application by calling either the `build_ddr_debug.sh` or `build_ddr_release.sh` scipts in the `armgcc` subdirectory. You can call these scripts directly. However, before building the variable `ARMGCC_DIR` must be set to point to the toolchain:
-
-```
-$ export ARMGCC_DIR=/<path-to>/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
-```
-
-The path must be an absolute path.
-
-To build change to the `argmgcc` directory and execute the build script. After building the firmware binaries are located in a subdirectory called `ddr_debug` for the debug build and `ddr_release` for the release build. The build scripts build two binaries:
-
-* `weighpoint_rtos_imxcm7.bin`: Direct load binary to be copied directly to the start address in memory
-* `weighpoint_rtos_imxcm7.elf`: ELF binary for loading with an ELF loader
-
-#### Executing
-
-To execute the firmware binary it must be copied to the Weighpoint target system's `/boot` directory. For that purpose the `tools` directory contains the script `targetcopy.sh`. From the `ts-weighpoint` directory execute:
-
-```
-$ tools/targetcopy.sh root firmware/src/weighpoint/armgcc/ddr_debug/weighpoint_rtos_imxcm7.bin /boot/rproc_fw.ddr.bin
-```
-
-The script uses the `scp` command and expects the following parameters:
-
-* *user* - name of the user to log in under
-* *source file* - the file to copy
-* *destination* - the destination name/directory to copy the file to
-
-Since the u-boot bootloader for the Linux system also loads the firmware into the M core the *destination* must be `/boot/rproc_fw.ddr.bin`. The u-boot bootloader expects exactly that firmware file otherwise it cannot find and load it.
-
-The firmware is loaded into the M core when the system boots. To load a new firmware after copying it to the system reboot the system.
-
+For details on developing applications for the FreeRTOS operating system running on the Cortex M7 core refer to the document [README-FREERTOS](docs/README-FREERTOS.md).
 
 ## MQ Telemetry Transport (MQTT)
 

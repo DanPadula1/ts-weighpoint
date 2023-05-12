@@ -1,0 +1,50 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "shell",
+			"label": "Weighpoint M7 Firmware: DDR Debug",
+			"options": {
+				"cwd": "${workspaceFolder}/firmware/src/weighpoint/armgcc",
+				"env": {
+					"ARMGCC_DIR": "${workspaceFolder}/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi"
+				}
+			},
+			"command": "${workspaceFolder}/firmware/src/weighpoint/armgcc/build_ddr_debug.sh",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": [],
+			"detail": "Task to build Weighpoint firmware for DDR with debug options"
+		},
+		{
+			"type": "shell",
+			"label": "Weighpoint M7 Firmware: DDR Release",
+			"options": {
+				"cwd": "${workspaceFolder}/firmware/src/weighpoint/armgcc",
+				"env": {
+					"ARMGCC_DIR": "${workspaceFolder}/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi"
+				}
+			},
+			"command": "${workspaceFolder}/firmware/src/weighpoint/armgcc/build_ddr_release.sh",
+			"group": "build",
+			"problemMatcher": [],
+			"detail": "Task to build Weighpoint firmware for DDR for release"
+		},
+		{
+			"type": "shell",
+			"label": "Weighpoint M7 Firmware: Clean",
+			"options": {
+				"cwd": "${workspaceFolder}/firmware/src/weighpoint/armgcc",
+				"env": {
+					"ARMGCC_DIR": "${workspaceFolder}/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi"
+				}
+			},
+			"command": "${workspaceFolder}/firmware/src/weighpoint/armgcc/clean.sh",
+			"group": "build",
+			"problemMatcher": [],
+			"detail": "Task to clean Weighpoint firmware build folder"
+		}
+	]
+}
