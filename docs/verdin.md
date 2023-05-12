@@ -1,4 +1,4 @@
-![ibeeto](artwork/ibeeto-logo.png "ibeeto")
+![ibeeto](../artwork/ibeeto-logo.png "ibeeto")
 
 
 # Toradex Verdin System-on-Module
@@ -64,7 +64,7 @@ Examples (not all interfaces are listed):
 
 This illustration form the [Verdin Family Specification](https://docs.toradex.com/109262-verdin-family-specification.pdf) depicts the defined interfaces:
 
-![verdin-module-architecture](artwork/verdin-module-architecture.png "Verdin Module Architecture")
+![verdin-module-architecture](../artwork/verdin-module-architecture.png "Verdin Module Architecture")
 
 For the design of a carrier board that is compatible with all SoM of the Verdin family, only the *Always Compatible* and *Reserved* interfaces should be used.
 
@@ -96,7 +96,7 @@ This section outlines the most important features of the Verdin development boar
 
 The illustration shows the layout of the Verdin development board version 1.1.
 
-![verdin-dev-board](artwork/verdin-dev-board-layout.png "Verdin Development Board")
+![verdin-dev-board](../artwork/verdin-dev-board-layout.png "Verdin Development Board")
 
 #### Development Board Connectors
 

@@ -321,7 +321,7 @@ $ gdbgui -g ${GDB}
 
 The parameter `-g` tells gdbgui which gdb to use. We are using the gdb of the SDK from the `${GDB}` environment variable. gdbgui launches, starts the debugger and opens its user interface in your default browser.
 
-![GDBGUI User Interface](artwork/gdbgui.png "GDBGUI User Interface")
+![GDBGUI User Interface](../artwork/gdbgui.png "GDBGUI User Interface")
 
 3. Load the source file and connect to the GDB server on the target:
 
@@ -335,7 +335,7 @@ You can now step through the program, set break points, examine variables etc.
 Since Fibonacci is an interactive application expecting the number of terms as a user input the program will block at the `ret = scanf("5d", &n)` instruction until you enter a number in the SSH shell from which you started gdbserver.
 >>>
 
-![GDBGUI User Interface](artwork/gdbgui-active.png "GDBGUI User Interface")
+![GDBGUI User Interface](../artwork/gdbgui-active.png "GDBGUI User Interface")
 
 You can set and clear breakpoints by clicking on the line numbers in the code pane of the user interface.
 
@@ -376,11 +376,11 @@ QtCreator integration comprises two steps:
 
 The first step is to setup a device for QtCreator to deploy applications to it. In QtCreator, click on *Edit -> Preferences* and from the list on the left select *Devices*.
 
-![QtCreator Device Setup](artwork/qtcreator-devices-1.png "QtCreator Device Setup")
+![QtCreator Device Setup](../artwork/qtcreator-devices-1.png "QtCreator Device Setup")
 
 Click on the *Add...* button to add a new device. From the popup window choose *Remote Linux Device* and click on *Start Wizard*. Fill out the connection information:
 
-![QtCreator Device Setup](artwork/qtcreator-devices-2.png "Remote Device Connection")
+![QtCreator Device Setup](../artwork/qtcreator-devices-2.png "Remote Device Connection")
 
 The fields are:
 
@@ -391,17 +391,17 @@ The fields are:
 
 Click on *Next* to enter the *Key Deployment Information*:
 
-![QtCreator Device Setup](artwork/qtcreator-devices-3.png "Key Deployment")
+![QtCreator Device Setup](../artwork/qtcreator-devices-3.png "Key Deployment")
 
 Browse to the private key for root in `ts-weighpoint/build/deploy/keys/root-sshkey`. The matching public key is deployed to the Weighpoint device when the image is built.
 
 Click on *Next* and the wizard will show a summary page:
 
-![QtCreator Device Setup](artwork/qtcreator-devices-4.png "Summary")
+![QtCreator Device Setup](../artwork/qtcreator-devices-4.png "Summary")
 
 Click on *Finish* to finalize the device setup. QtCreator will attempt to establish a connection to the device and test various functions. If all tests finish successfully, the dialog with the test output shows **Device test finished successfully**.
 
-![QtCreator Device Setup](artwork/qtcreator-devices-5.png "Device Connection Test")
+![QtCreator Device Setup](../artwork/qtcreator-devices-5.png "Device Connection Test")
 
 Click on *Close* to dismiss the dialog.
 
@@ -413,7 +413,7 @@ A *kit* in QtCreator terms is a development environment that contains an SDK to 
 
 Click on *CMake* and then select the *Tools* tab.Click on *Add* to create a new CMake configuration:
 
-![QtCreator CMake Setup](artwork/qtcreator-cmake-1.png "CMake Configuration")
+![QtCreator CMake Setup](../artwork/qtcreator-cmake-1.png "CMake Configuration")
 
 For the *Path:* to CMake browse to the `cmake` executable of the Qt Development SDK: `/home/<user>/ts-weighpoint/qt-sdk/1.0/sysroots/x86_64-tswpsdk-linux/usr/bin/cmake`. Click on *Apply* to finish the setup.
 
@@ -421,13 +421,13 @@ For the *Path:* to CMake browse to the `cmake` executable of the Qt Development 
 
 Select *Kits*. Click on the *Qt Versions* tab. Click *Add...* and use the dialog to browse to the `qmake` executable of the SDK: `/home/<user>/ts-weighpoint/qt-sdk/1.0/sysroots/x86_64-tswpsdk-linux/usr/bin/qmake6`.
 
-![QtCreator Qt Version Setup](artwork/qtcreator-qtver-1.png "QtVersion Configuration")
+![QtCreator Qt Version Setup](../artwork/qtcreator-qtver-1.png "QtVersion Configuration")
 
 ##### Compiler Configuration
 
 Click on the *Compilers* tab. Click *Add -> GCC -> C*:
 
-![QtCreator Compiler Setup](artwork/qtcreator-compiler-1.png "Compiler Configuration")
+![QtCreator Compiler Setup](../artwork/qtcreator-compiler-1.png "Compiler Configuration")
 
 Fill out the fields as follows:
 
@@ -438,7 +438,7 @@ Leave the remainder of the settings unchanged.
 
 Click on the *Compilers* tab. Click *Add -> GCC -> C++*:
 
-![QtCreator Compiler Setup](artwork/qtcreator-compiler-2.png "Compiler Configuration")
+![QtCreator Compiler Setup](../artwork/qtcreator-compiler-2.png "Compiler Configuration")
 
 Fill out the fields as follows:
 
@@ -451,7 +451,7 @@ Leave the remainder of the settings unchanged.
 
 Click on the *Debuggers* tab. Click *Add*:
 
-![QtCreator Debugger Setup](artwork/qtcreator-debugger-1.png "Debugger Configuration")
+![QtCreator Debugger Setup](../artwork/qtcreator-debugger-1.png "Debugger Configuration")
 
 Fill out the fields as follows:
 
@@ -464,7 +464,7 @@ Leave the remainder of the settings unchanged.
 
 Go to the *Kits* tab and then *Add* to create a new kit:
 
-![QtCreator Kit Setup](artwork/qtcreator-kit-1.png "Kit Configuration")
+![QtCreator Kit Setup](../artwork/qtcreator-kit-1.png "Kit Configuration")
 
 Fill out the fields as follows:
 
@@ -482,7 +482,7 @@ Fill out the fields as follows:
 
 Click on *Change...* next to *CMake Configuration:*:
 
-![QtCreator Kit Setup](artwork/qtcreator-kit-2.png "CMake Configuration")
+![QtCreator Kit Setup](../artwork/qtcreator-kit-2.png "CMake Configuration")
 
 In the dialog window add the following variable:
 
@@ -494,27 +494,27 @@ Click *OK* to dismiss the configuration dialog.
 
 From the QtCreator main window choose *File -> New Project*:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-1.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-1.png "Application Development")
 
 From the dialog choose *Qt Console Application* and then enter a project name and location:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-2.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-2.png "Application Development")
 
 Choose *CMake* as the build system:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-3.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-3.png "Application Development")
 
 Leave the *Translation File* setting as *\<none\>:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-4.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-4.png "Application Development")
 
 Choose *ts-weighpoint* as the kit to develop with:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-5.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-5.png "Application Development")
 
 The last page allows you to choose version control system. You can leave it open.
 
-![QtCreator Application Development](artwork/qtcreator-appdev-6.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-6.png "Application Development")
 
 Click on *Finish* to finalize setting up the project. QtCreator opens the generated main file `ts-test/main.cpp` in its editor and automatically starts builing it with the kit. If everything is set up correctly, building will succeed. The program only initializes a Qt application context and then executes the Qt event loop. For test purposes we replace the code with:
 
@@ -530,9 +530,9 @@ int main(int argc, char *argv[])
 
 If you click on the *run* button (button with the green triangle), QtCreator will deploy the application binary to the target and execute it. The *Application Output* tab shows the output of the application:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-7.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-7.png "Application Development")
 
 To debug the application click on the *debug* button (button with the green triangle with the bug symbol). QtCreator deploys the application binary to the target and executes it in the debugger. You can set breakpoints, analyse variables, step through the program etc:
 
-![QtCreator Application Development](artwork/qtcreator-appdev-9.png "Application Development")
+![QtCreator Application Development](../artwork/qtcreator-appdev-9.png "Application Development")
 

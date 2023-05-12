@@ -1,4 +1,4 @@
-![ibeeto](artwork/ibeeto-logo.png "ibeeto")
+![ibeeto](../artwork/ibeeto-logo.png "ibeeto")
 
 
 # Thayer Scale WeighPoint Zephyr Build System

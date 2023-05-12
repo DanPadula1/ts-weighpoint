@@ -85,7 +85,7 @@ Version     | Date       | Author             | Description
 1.6         | 2023/03/17 | Rudolf J Streif    | M Core Application: CAN Integration
 1.7         | 2023/03/21 | Rudolf J Streif    | Updates for M Core Application Development, MQTT Web Application
 1.8         | 2023/03/22 | Rudolf J Streif    | Integration of OpENer and Profinet
-1.9         | 2023/05/11 | Rudolf J Streif    | Moved FreeRTOS Application Development to its own README
+1.9         | 2023/05/11 | Rudolf J Streif    | Moved FreeRTOS Application Development to its own [README-FREERTOS](docs/README-FREERTOS.md)
 
 
 

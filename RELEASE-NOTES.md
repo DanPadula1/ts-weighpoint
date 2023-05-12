@@ -12,6 +12,8 @@ Release notes for the Linux operating system stack for Thayer Scale Weighpoint.
 -   [Flashing Images](#flashing-images)
     -   [Flashing on Linux Systems](#flashing-on-linux-systems)
     -   [Flashing on Windows Systems](#flashing-on-windows-systems)
+-   [Release 2023-05-12](#release-2023-05-12)
+    -   [FreeRTOS Application Development](#freertos-application-development)
 -   [Release 2023-03-24](#release-2023-03-24)
     -   [LigHTTPd and MQTT Websockets](#lighttpd-and-mqtt-websockets)
     -   [Ethernet/IP Device Stack Integration](#ethernetip-device-stack-integration)
@@ -162,6 +164,10 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
+## Release 2023-05-12
+
+### FreeRTOS Application Development
+This release adds tooling for FreeRTOS application development using VSCode including debugging from within VSCode using Segger J-Link debug probes.
 
 ## Release 2023-03-24
 

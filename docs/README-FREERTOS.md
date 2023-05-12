@@ -320,9 +320,17 @@ While the program is running the continue button turns into:
 
 * ![vscode-debug-toolbar-pause](../artwork/vscode-debug-toolbar-pause.png) Pause debugging
 
-While the programming is running the debug view does not show any information besides *Running* on the top of the *CALL STACK* section. Once the program is stopped the debug view is populated. The *VARIABLES* section automatically expands to show the *Local* variables. The *CALL STACK* section shows the currently active tasks as well as the function in which the program was stopped.
+While the programming is running the debug view does not show any information besides *Running* on the top of the *CALL STACK* section. Once the program is stopped the debug view is populated:
+
+![vscode-debug-session-annotated](../artwork/vscode-debug-session-annotated.png "VSCode Debug Session")
+
+The *VARIABLES* section automatically expands to show the *Local* variables.
+
+The *CALL STACK* section shows the currently active tasks as well as the function in which the program was stopped.
 
 Setting breakpoints can be done by clicking on the empty space left to the line number in a source window. Set and active breakpoints are indicated by red dots. A breakpoint can be disabled without removing it by either right clicking on its red dot and selecting *Disable Breakpoint* or by unchecking the check box next to the breakpoint in the *BREAKPOINTS* section of the debug view.
+
+The *Debugger Console* shows the output of the GDB debugger. Below the output there is a command entry line through which you can issue GDB commands directly. Typically that would only be necessary if you need to issue a command that is not supported by the GUI.
 
 *Note:* Attaching the debugger and halting the execution of the Cortex-M7 core also suspends execution on the Cortex-A53 cores. Once the M7 core is running the A53 cores resume execution too.
 
