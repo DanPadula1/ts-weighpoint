@@ -87,6 +87,7 @@ select_image_type
 printf "\n"
 
 # Setup build environment
+pushd ${PROJECT_PATH} >/dev/null 2>/dev/null
 source ${OE_PATH}/oe-init-build-env ${BUILD_ENV}
 
 # Set post configuration file
@@ -103,7 +104,7 @@ else
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}${IMAGETYPE}
 fi
 
-
+popd >/dev/null 2>/dev/null
 
 # Building complete
 printf "SUCCESS: Bulding complete.\n"

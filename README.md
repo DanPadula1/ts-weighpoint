@@ -1302,7 +1302,7 @@ You can build both pieces at once with the *build.sh* script:
 
 1. Change to the directory where you have cloned the repository into:
 ```
-$ cd ~/thayer/verdin
+$ cd ~/thayer/ts-weighpoint
 ```
 
 2. Invoke the build script:
