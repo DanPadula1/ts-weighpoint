@@ -297,7 +297,7 @@ You can debug applications running on the target device remotely with the GNU de
 * `gdb` - debugger running on the development host system for the target architecture; gdb is part of the SDK.
 * `gdbgui` - a graphical user interface frontend for gdb running on the development host; gdbgui uses a web browser for its user interface
 
-`gdbgui` provides an easy-to-use yet powerful graphical frontend for gdb. It can be downloaded and installed from https://www.gdbgui.com.
+`gdbgui` provides an easy-to-use yet powerful graphical frontend for gdb. It can be downloaded and installed from https://www.gdbgui.com. You may want to add the path to `gdbgui` to your search path.
 
 Follow these step to debug the Fibonacci application:
 
@@ -313,7 +313,7 @@ The two parameters are:
 * `interface` - the interface on which gdpserver expects connections; in this example it is a TCP port specified through `<host>:<port>`; gdpserver ignores `<host>` part; only `<port>` is signficant.
 * `inferior` - the full path to the program to debug
 
-2. From within a shell with the sourced SDK environment start gdbgui:
+2. From within a shell on the development host with the sourced SDK environment start gdbgui:
 
 ```
 $ gdbgui -g ${GDB}
@@ -460,9 +460,21 @@ Fill out the fields as follows:
 
 Leave the remainder of the settings unchanged.
 
+Select *Debugger*. Click on the *GDB* tab.
+
+In the box *Additional Startup Commands* add:
+
+```
+set index-cache directory .cache/gdb`
+set auto-load safe-path $debugdir:$datadir/auto-load:ts-weighpoint/qt-sdk
+```
+
+![QtCreator Debugger Setup](../artwork/qtcreator-debugger-2.png "Debugger Configuration")
+
+
 ##### Kit Assembly
 
-Go to the *Kits* tab and then *Add* to create a new kit:
+Select *Kits*. Click on the *Kits* tab and then *Add* to create a new kit:
 
 ![QtCreator Kit Setup](../artwork/qtcreator-kit-1.png "Kit Configuration")
 
