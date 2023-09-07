@@ -36,4 +36,4 @@
 	url = ../../thayer/ts-freertos.git
 [submodule "layers/meta-thayerscale-bsp-toradex"]
 	path = layers/meta-thayerscale-bsp-toradex
-	url = git@gitlab.ibeeto.com:thayer/meta-thayerscale-bsp-toradex.git
+	url = ../../meta-thayerscale-bsp-toradex.git
