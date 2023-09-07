@@ -7,69 +7,89 @@ Yocto Project meta data and build environment setup for the Thayer Scale WeighPo
 
 ## Table of Contents
 
-- [History](#history)
-- [User Setup](#user-setup)
-  - [Generating a new SSH key pair](#generating-a-new-ssh-key-pair)
-  - [Adding ibeeto Gitlab to your SSH configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
-  - [Adding your SSH key to ssh-agent](#adding-your-ssh-key-to-ssh-agent)
-  - [Adding your SSH key to your ibeeto Gitlab account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
-  - [Testing your SSH connection](#testing-your-ssh-connection)
-- [Workstation Setup](#workstation-setup)
-  - [Debian and Ubuntu](#debian-and-ubuntu)
-  - [Fedora](#fedora)
-  - [OpenSuSE](#opensuse)
-- [Cloning the Repository](#cloning-the-repository)
-- [Building](#building)
-  - [Build Configuration](#build-configuration)
-  - [Building with the Build Script](#building-with-the-build-script)
-  - [Directly Building with BitBake](#directly-building-with-bitbake)
-- [Booting the Target](#booting-the-target)
-  - [Booting from SD Card](#booting-from-sd-card)
-  - [Logging In](#logging-in)
-    - [Logging in via Serial Console](#logging-in-via-serial-console)
-    - [Logging in via SSH](#logging-in-via-ssh)
-- [Build System Layout](#build-system-layout)
-  - [Custom Layers](#custom-layers)
-- [System Configuration](#system-configuration)
-  - [Users and Passwords](#users-and-passwords)
-  - [User Automatic Login](#user-automatic-login)
-  - [SSH Configuration](#ssh-configuration)
-  - [Network configuration](#network-configuration)
-  - [Boot Media Configuration and Creation](#boot-media-configuration-and-creation)
-  - [Media Automounting](#media-automounting)
-  - [Hardware Clocks](#hardware-clocks)
-- [Hardware configuration](#hardware-configuration)
-  - [I2C Bus](#i2c-bus)
-- [Root File System Configuration](#root-file-system-configuration)
-- [Package Management](#package-management)
-  - [Querying Installed Packages](#querying-installed-packages)
-  - [Installing Packages](#installing-packages)
-  - [Removing Installed Packages](#removing-installed-packages)
-  - [Upgrading Installed Packages](#upgrading-installed-packages)
-- [Application Development](#application-development)
-- [Software Development Kit (SDK)](#software-development-kit-sdk)
-- [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
-  - [Installing Images with TEZI](#installing-images-with-tezi)
-  - [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
-  - [Restoring TEZI](#restoring-tezi)
-  - [Image Feeds](#image-feeds)
-- [FreeRTOS Firmware Image for M Core](#freertos-firmware-image-for-m-core)
-  - [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
-  - [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
-  - [Remote Processor Messaging](#remote-processor-messaging)
-  - [Message Types](#message-types)
-  - [CAN Bus](#can-bus)
-  - [CAN Bus Testing](#can-bus-testing)
-  - [CAN Troubleshooting](#can-troubleshooting)
-  - [FreeRTOS Application Development](#freertos-application-development)
-- [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
-  - [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
-  - [Message Broker Security](#message-broker-security)
-  - [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
-  - [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples)
-- [Additional System Components](#additional-system-components)
-  - [OpENer](#opener)
-  - [Profinet](#profinet)
+- [Thayer Scale WeighPoint Yocto Project Build System](#thayer-scale-weighpoint-yocto-project-build-system)
+  - [Table of Contents](#table-of-contents)
+  - [History](#history)
+  - [User Setup](#user-setup)
+    - [Generating a new SSH key pair](#generating-a-new-ssh-key-pair)
+    - [Adding ibeeto Gitlab to your SSH configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
+    - [Adding your SSH key to ssh-agent](#adding-your-ssh-key-to-ssh-agent)
+    - [Adding your SSH key to your ibeeto Gitlab account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
+    - [Testing your SSH connection](#testing-your-ssh-connection)
+  - [Workstation Setup](#workstation-setup)
+    - [Debian and Ubuntu](#debian-and-ubuntu)
+    - [Fedora](#fedora)
+    - [OpenSuSE](#opensuse)
+  - [Cloning the Repository](#cloning-the-repository)
+  - [Building](#building)
+    - [Build Configuration](#build-configuration)
+    - [Building with the Build Script](#building-with-the-build-script)
+    - [Directly Building with BitBake](#directly-building-with-bitbake)
+  - [Booting the Target](#booting-the-target)
+    - [Booting from SD Card](#booting-from-sd-card)
+    - [Logging In](#logging-in)
+      - [Logging in via Serial Console](#logging-in-via-serial-console)
+        - [Toradex Verdin Development Board](#toradex-verdin-development-board)
+        - [Carrier Board with Serial Console Connector](#carrier-board-with-serial-console-connector)
+      - [Logging in via SSH](#logging-in-via-ssh)
+  - [Build System Layout](#build-system-layout)
+    - [Upstream Layers](#upstream-layers)
+    - [Custom Layers](#custom-layers)
+      - [meta-thayerscale-distro](#meta-thayerscale-distro)
+  - [System Configuration](#system-configuration)
+    - [Users and Passwords](#users-and-passwords)
+    - [User Automatic Login](#user-automatic-login)
+    - [SSH Configuration](#ssh-configuration)
+    - [Network configuration](#network-configuration)
+      - [Wireless Networks](#wireless-networks)
+      - [Bluetooth](#bluetooth)
+    - [Boot Media Configuration and Creation](#boot-media-configuration-and-creation)
+    - [Media Automounting](#media-automounting)
+    - [Hardware Clocks](#hardware-clocks)
+  - [Hardware configuration](#hardware-configuration)
+    - [I2C Bus](#i2c-bus)
+  - [Root File System Configuration](#root-file-system-configuration)
+  - [Package Management](#package-management)
+    - [Querying Installed Packages](#querying-installed-packages)
+    - [Installing Packages](#installing-packages)
+    - [Removing Installed Packages](#removing-installed-packages)
+    - [Upgrading Installed Packages](#upgrading-installed-packages)
+  - [Application Development](#application-development)
+  - [Software Development Kit (SDK)](#software-development-kit-sdk)
+  - [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
+    - [Installing Images with TEZI](#installing-images-with-tezi)
+    - [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
+    - [Restoring TEZI](#restoring-tezi)
+    - [Image Feeds](#image-feeds)
+      - [**Manually Adding the Image Feed to TEZI**](#manually-adding-the-image-feed-to-tezi)
+      - [**Using Zeroconf to Detect the Image Feed on a Local Network**](#using-zeroconf-to-detect-the-image-feed-on-a-local-network)
+      - [**Automatic Image Installation**](#automatic-image-installation)
+  - [FreeRTOS Firmware Image for M Core](#freertos-firmware-image-for-m-core)
+    - [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
+    - [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
+    - [Remote Processor Messaging](#remote-processor-messaging)
+    - [Message Types](#message-types)
+    - [CAN Bus](#can-bus)
+    - [CAN Bus Testing](#can-bus-testing)
+    - [CAN Troubleshooting](#can-troubleshooting)
+    - [FreeRTOS Application Development](#freertos-application-development)
+  - [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
+    - [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
+    - [Message Broker Security](#message-broker-security)
+    - [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
+      - [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples)
+        - [Init Message](#init-message)
+        - [Echo Message](#echo-message)
+        - [CAN Send Message](#can-send-message)
+        - [CAN Receive Message](#can-receive-message)
+        - [CAN Receive Buffer Message](#can-receive-buffer-message)
+    - [MQTT Web Application](#mqtt-web-application)
+      - [Usage](#usage)
+      - [Development](#development)
+  - [Additional System Components](#additional-system-components)
+    - [OpENer](#opener)
+    - [Profinet](#profinet)
+    - [Software Updater](#software-updater)
 
 
 ## History
@@ -2157,3 +2177,53 @@ To discover Profinet devices on the network click the *Browse* button and in the
 ![Profinet Commander Browse Window](artwork/profinet-commander-2.png "Profinet Commander Browse Window")
 
 Selecting the device and clicking on the *Start LED Flash* button executes the `set_profinet_leds` script. The script simply creates files for the two simulated LEDs in the directory from where `pn_dev` was started.
+
+### Software Updater
+
+The system is equipped with a simple software updater service that can install software packages (from RPM archives). The updater service works in conjunction with the media automount service. The updater service does not automatically install packages but communicates with the UI (or another application) via 2 MQTT channels:
+
+* `tswp/update/ui/tx`: channel on which the updater service sends messages to the UI
+* `tswp/update/ui/rx`: channel on which the updater service receives messages from the UI
+
+The update workflow is:
+
+1. Media automount service detects a media (typically USB drive) plugged into the system.
+2. Media automount service sends media mount point to the updater service.
+3. Updater service notifies UI of the mounted media by sending `mount:<mount point>` to the UI on the MQTT channel `tswp/update/ui/tx`. `<mount point>` is the directory to which the media has been mounted: `mount:/media/sda1`. Typically, the UI can ignore this message unless it wants to keep track of the mounted media.
+4. Updater service scans the media for installable RPM packages. It only scans the toplevel (root) directory of the media and does not descent into any subdirectories. The updater services determines an installable package by its RPM header and if the package's architecture.
+5. Updater service sends a list of all installable RPM packages to the UI on the MQTT channel `tswp/update/ui/tx`: `rpmlist:<package1>;<package2>;`. The list entries `<packagex>` contain the full path to the package: `rpmlist:/media/sda1/nano-6.2-r0.cortexa53.rpm;/media/sda1/vim-9.0.1211-r0.cortexa53.rpm;`. The semicolon (`;`) serves as the list delimiter and the list is also terminated with it.
+6. To install a package, he UI repsonds to the updater service by sending `install:<package>` on the `tswp/update/ui/rx` channel. `<package>` is the full path and name of the package: `install:/media/sda1/vim-9.0.1211-r0.cortexa53.rpm`. (*Note:* there is no semicolon at the end.)
+7. The updater service attempts to install the package.
+   1. On successful installation the updater service sends the message `install:OK`.
+   2. If there is an error the updater service sends a message `install:error: <error message>`. `<error message>` is a detailed message from RPM why the installtion failed.
+8. When the USB drive is removed the updater services sends `umount:<mount point>` to the UI via the `tswp/update/ui/tx` channel.
+
+The updater can only install packages whose dependencies are met. The dependencies are checked by RPM. If one or more dependencies are not met then the eoor message contains a list with the missing dependencies:
+
+```
+install:error: Failed dependencies:
+	desktop-file-utils is needed by vim-9.0.1211-r0.cortexa53
+```
+
+In this case all missing dependencies must be installed first before the actual package can be installed. 
+
+The following transcript shows a simulated installation using `mosquitto_pub` and `mosqitto_sub` instead of a UI using a USB drive that contains the two packages `nano-6.2-r0.cortexa53.rpm` and `vim-9.0.1211-r0.cortexa53.rpm`. The `vim` package has a dependency that is not met by system. Sending commands with `mosquitto_pub` in interleaved with the output from `mosquitto_sub`.
+
+```
+root@ts-weighpoint:~# mosquitto_sub -t tswp/update/ui/tx &
+
+[USB drive inserted]
+mount:/media/sda1
+rpmlist:/media/sda1/nano-6.2-r0.cortexa53.rpm;/media/sda1/vim-9.0.1211-r0.cortexa53.rpm;
+
+root@ts-weighpoint:~# mosquitto_pub -t tswp/update/ui/rx -m "install:/media/sda1/vim-9.0.1211-r0.cortexa53.rpm" 
+install:error: Failed dependencies:
+	desktop-file-utils is needed by vim-9.0.1211-r0.cortexa53
+
+mosquitto_pub -t tswp/update/ui/rx -m "install:/media/sda1/nano-6.2-r0.cortexa53.rpm" 
+install:OK
+
+[USB drive removed]
+umount:/media/sda1
+```
+
