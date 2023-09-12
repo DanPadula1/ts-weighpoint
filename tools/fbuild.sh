@@ -10,7 +10,7 @@ MACHINES["verdin-imx8mp"]="arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi"
 
 # List of target firmware applications
 declare -A IMAGES
-IMAGES["weighpoint"]="weighpoint_rtos_imxcm7.bin"
+IMAGES["weighpoint"]="weighpoint_rtos_imxcm7"
 
 # List of target image types
 declare -A IMAGETYPES
@@ -24,7 +24,7 @@ IMAGE=""
 IMAGETYPE=""
 
 
-FWNAME="rproc_fw.ddr.bin"
+FWNAME="rproc_fw.ddr"
 
 
 SCRIPT_PATH="$( cd "$(dirname ${0})" >/dev/null 2>&1 ; pwd -P )"
@@ -99,9 +99,12 @@ if [ $? -eq 0 ]; then
 fi
 
 if [ -d ${YP_DEPLOY_PATH} ]; then
-   cp ddr_${IMAGETYPE}/${IMAGE} ${YP_DEPLOY_PATH}
-   rm ${YP_DEPLOY_PATH}/${FWNAME}
-   ln -s ${IMAGE} ${YP_DEPLOY_PATH}/${FWNAME}
+   cp ddr_${IMAGETYPE}/${IMAGE}.bin ${YP_DEPLOY_PATH}
+   rm ${YP_DEPLOY_PATH}/${FWNAME}.bin
+   ln -s ${IMAGE}.bin ${YP_DEPLOY_PATH}/${FWNAME}.bin
+   cp ddr_${IMAGETYPE}/${IMAGE}.elf ${YP_DEPLOY_PATH}
+   rm ${YP_DEPLOY_PATH}/${FWNAME}.elf
+   ln -s ${IMAGE}.elf ${YP_DEPLOY_PATH}/${FWNAME}.elf
    printf "\n"
    printf "SUCCESS: Bulding complete. Binary copied to: ${YP_DEPLOY_PATH}\n"
    printf "\n\n"
