@@ -1,98 +1,15 @@
 ![ibeeto](artwork/ibeeto-logo.png "ibeeto")
 
 
-# Thayer Scale WeighPoint Yocto Project Build System
+<font size="5"><b>Thayer Scale WeighPoint Yocto Project Build System</b></font>
 
 Yocto Project meta data and build environment setup for the Thayer Scale WeighPoint system based on Toradex Verdin IMX8MM and Verdin IMX8MP System-on-Modules (SoM).
 
-## Table of Contents
-
-- [Thayer Scale WeighPoint Yocto Project Build System](#thayer-scale-weighpoint-yocto-project-build-system)
-  - [Table of Contents](#table-of-contents)
-  - [History](#history)
-  - [User Setup](#user-setup)
-    - [Generating a new SSH key pair](#generating-a-new-ssh-key-pair)
-    - [Adding ibeeto Gitlab to your SSH configuration](#adding-ibeeto-gitlab-to-your-ssh-configuration)
-    - [Adding your SSH key to ssh-agent](#adding-your-ssh-key-to-ssh-agent)
-    - [Adding your SSH key to your ibeeto Gitlab account](#adding-your-ssh-key-to-your-ibeeto-gitlab-account)
-    - [Testing your SSH connection](#testing-your-ssh-connection)
-  - [Workstation Setup](#workstation-setup)
-    - [Debian and Ubuntu](#debian-and-ubuntu)
-    - [Fedora](#fedora)
-    - [OpenSuSE](#opensuse)
-  - [Cloning the Repository](#cloning-the-repository)
-  - [Building](#building)
-    - [Build Configuration](#build-configuration)
-    - [Building with the Build Script](#building-with-the-build-script)
-    - [Directly Building with BitBake](#directly-building-with-bitbake)
-  - [Booting the Target](#booting-the-target)
-    - [Booting from SD Card](#booting-from-sd-card)
-    - [Logging In](#logging-in)
-      - [Logging in via Serial Console](#logging-in-via-serial-console)
-        - [Toradex Verdin Development Board](#toradex-verdin-development-board)
-        - [Carrier Board with Serial Console Connector](#carrier-board-with-serial-console-connector)
-      - [Logging in via SSH](#logging-in-via-ssh)
-  - [Build System Layout](#build-system-layout)
-    - [Upstream Layers](#upstream-layers)
-    - [Custom Layers](#custom-layers)
-      - [meta-thayerscale-distro](#meta-thayerscale-distro)
-  - [System Configuration](#system-configuration)
-    - [Users and Passwords](#users-and-passwords)
-    - [User Automatic Login](#user-automatic-login)
-    - [SSH Configuration](#ssh-configuration)
-    - [Network configuration](#network-configuration)
-      - [Wireless Networks](#wireless-networks)
-      - [Bluetooth](#bluetooth)
-    - [Boot Media Configuration and Creation](#boot-media-configuration-and-creation)
-    - [Media Automounting](#media-automounting)
-    - [Hardware Clocks](#hardware-clocks)
-  - [Hardware configuration](#hardware-configuration)
-    - [I2C Bus](#i2c-bus)
-  - [Root File System Configuration](#root-file-system-configuration)
-  - [Package Management](#package-management)
-    - [Querying Installed Packages](#querying-installed-packages)
-    - [Installing Packages](#installing-packages)
-    - [Removing Installed Packages](#removing-installed-packages)
-    - [Upgrading Installed Packages](#upgrading-installed-packages)
-  - [Application Development](#application-development)
-  - [Software Development Kit (SDK)](#software-development-kit-sdk)
-  - [Toradex Easy Installer (TEZI)](#toradex-easy-installer-tezi)
-    - [Installing Images with TEZI](#installing-images-with-tezi)
-    - [Preparing a USB Drive with TEZI Images](#preparing-a-usb-drive-with-tezi-images)
-    - [Restoring TEZI](#restoring-tezi)
-    - [Image Feeds](#image-feeds)
-      - [**Manually Adding the Image Feed to TEZI**](#manually-adding-the-image-feed-to-tezi)
-      - [**Using Zeroconf to Detect the Image Feed on a Local Network**](#using-zeroconf-to-detect-the-image-feed-on-a-local-network)
-      - [**Automatic Image Installation**](#automatic-image-installation)
-  - [FreeRTOS Firmware Image for M Core](#freertos-firmware-image-for-m-core)
-    - [Building with the FreeRTOS Build Script](#building-with-the-freertos-build-script)
-    - [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware)
-    - [Remote Processor Messaging](#remote-processor-messaging)
-    - [Message Types](#message-types)
-    - [CAN Bus](#can-bus)
-    - [CAN Bus Testing](#can-bus-testing)
-    - [CAN Troubleshooting](#can-troubleshooting)
-    - [FreeRTOS Application Development](#freertos-application-development)
-  - [MQ Telemetry Transport (MQTT)](#mq-telemetry-transport-mqtt)
-    - [Weighpoint MQTT Topics](#weighpoint-mqtt-topics)
-    - [Message Broker Security](#message-broker-security)
-    - [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
-      - [MQTT-RPMsg Gateway Message Definitions and Examples](#mqtt-rpmsg-gateway-message-definitions-and-examples)
-        - [Init Message](#init-message)
-        - [Echo Message](#echo-message)
-        - [CAN Send Message](#can-send-message)
-        - [CAN Receive Message](#can-receive-message)
-        - [CAN Receive Buffer Message](#can-receive-buffer-message)
-    - [MQTT Web Application](#mqtt-web-application)
-      - [Usage](#usage)
-      - [Development](#development)
-  - [Additional System Components](#additional-system-components)
-    - [OpENer](#opener)
-    - [Profinet](#profinet)
-    - [Software Updater](#software-updater)
+# Table of Contents
+[[TOC]]
 
 
-## History
+# History
 
 Version     | Date       | Author             | Description
 ----------- | ---------- | ------------------ | -------------------------------------------
@@ -109,12 +26,12 @@ Version     | Date       | Author             | Description
 
 
 
-## User Setup
+# User Setup
 
 For the Yocto Build System to be able to download source repositories from this Gitlab server you need to add SSH keys to your Gitlab user account. Below you find basic instructions on how to generate a key pair, add it to your Gitlab user account, and configure your Linux workstation. If you are interested in more detailed instructions, refer to the [Gitlab Documentation](https://docs.gitlab.com/ee/ssh/).
 
 
-### Generating a new SSH key pair
+## Generating a new SSH key pair
 
 We recommend that you use ED25519 keys as they are more secure and use a faster algorithm. A modern Linux distribution should be able to create ED25519 keys.
 
@@ -138,7 +55,7 @@ The `-t` flag determines the key type; the `-b` flag specifies the key length fo
 4. Now ssh-keygen will ask you if you want to secure your key with a password. This will cause ssh to ask for the password when the key is used. It is best practice to use a password but it is not required. If you don't want to use a password simply press `Enter` twice.
 
 
-### Adding ibeeto Gitlab to your SSH configuration
+## Adding ibeeto Gitlab to your SSH configuration
 
 To tell ssh what key to use when accessing the ibeeto Gitlab server you need to add it your `~/.ssh/config` file. Add the following lines to the file (replace <keyfile> with the name of your keyfile):
 
@@ -149,7 +66,7 @@ Host gitlab.ibeeto.com
 ```
 
 
-### Adding your SSH key to ssh-agent
+## Adding your SSH key to ssh-agent
 
 ssh-agent is a service that stores and provides keys to ssh. If you are using a key without password protection and have added it to your ssh configuration you do not need to setup ssh-agent. If your key is password protected then it is recommended that you use ssh-agent otherwise ssh through the Yocto Project build system will ask you to enter the password for you key every time it needs to access the ibeeto Gitlab server.
 
@@ -168,7 +85,7 @@ $ ssh-add ~./ssh/<keyfile>
 ```
 
 
-### Adding your SSH key to your ibeeto Gitlab account
+## Adding your SSH key to your ibeeto Gitlab account
 
 1. Copy your **public** SSH key to the clipboard. You can open the file with the public key (`~/.ssh/<keyfile>.pub`) in a graphical editor and selecting and copying the entire contents to the clip board. Alternatively you can use `xclip` to copy the file to the clipboard (xclip package must be installed on your workstation):
 
@@ -181,7 +98,7 @@ $ xclip -sel clip < ~/.ssh/<keyfile>.pub
 If you manually copied your public SSH key from a graphical editor ensure that you copied the entire key starting with `ssh-ed25519` (or `ssh-rsa`) and ending with your email address.
 
 
-### Testing your SSH connection
+## Testing your SSH connection
 
 To test the SSH connection with your keys simply type:
 
@@ -199,11 +116,11 @@ The placeholder <username> is replaced with your actual user name.
 
 
 
-## Workstation Setup
+# Workstation Setup
 
 The Yocto Project build system requires certain software packages to be installed on your workstation. The list and name of the packages depends on the Linux distribution you are using on your workstation.
 
-### Debian and Ubuntu
+## Debian and Ubuntu
 
 For Debian and Ubuntu run the following command to install the software packages required for building:
 
@@ -222,7 +139,7 @@ $ sudo apt install make python3-pip inkscape texlive-latex-extra
 $ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
 ```
 
-### Fedora
+## Fedora
 
 For Fedora run the following command to install the software packages required for building:
 
@@ -242,7 +159,7 @@ $ sudo dnf install make python3-pip which inkscape texlive-fncychap
 $ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
 ```
 
-### OpenSuSE
+## OpenSuSE
 
 For OpenSuSE run the following commands to install the software packages required for building:
 
@@ -261,7 +178,7 @@ $ sudo zypper install make python3-pip which inkscape texlive-fncychap
 $ sudo pip3 install sphinx sphinx_rtd_theme pyyaml
 ```
 
-## Cloning the Repository
+# Cloning the Repository
 
 In you home directory, or another directory of your choice, create a `thayer` subdirecotry and clone the repository:
 
@@ -281,7 +198,7 @@ $ git pull
 ```
 
 
-## Building
+# Building
 
 We have added a build script to simplify kicking off a build providing interactive choices for the target system, the target image and the target image type. This is the most convenient way to get started quickly.
 
@@ -289,7 +206,7 @@ If you are familiar with the Yocto Project you can of course directly source you
 
 Either way, you need about 100 GB of storage on your workstation to hold the source downloads and the build artifacts.
 
-### Build Configuration
+## Build Configuration
 
 A build is configured by providing a target system or target machine, a target image and a target image type. Currently these choices are available:
 
@@ -309,7 +226,7 @@ The build script walks you through the options by presenting selections for mach
 
 For details on how to build and work with development images please refer to section [Software Development Kit (SDK)](README.md#Software_Development_Kit_(SDK)).
 
-### Building with the Build Script
+## Building with the Build Script
 
 The build script provides an interactive menu for configuring the build. Follow the instructions to start building with the build script.
 
@@ -348,7 +265,7 @@ Please choose the image type to build: 2
 
 Once the build has finished you can find the images for the target board in the directory `build/deploy/images/<machine>`.
 
-### Directly Building with BitBake
+## Directly Building with BitBake
 
 Follow the instructions below to source a build environment and to kick off your build.
 
@@ -376,9 +293,9 @@ Once the build has finished you can find the images for the target board in the 
 
 
 
-## Booting the Target
+# Booting the Target
 
-### Booting from SD Card
+## Booting from SD Card
 
 To boot the target from a SD card you need a card with at least 4 GB capacity. As it is a boot device the entire drive will be reformatted and any data on it will be lost.
 
@@ -481,11 +398,11 @@ Starting kernel ...
 ts-weighpoint login:
 ```
 
-### Logging In
+## Logging In
 
-#### Logging in via Serial Console
+### Logging in via Serial Console
 
-##### Toradex Verdin Development Board
+#### Toradex Verdin Development Board
 
 The Toradex Verdin Development Board provides a USB-C debug connector. The connector is labeled `X66` on the board. Refer to the illustration to locate the connector on the board:
 
@@ -534,7 +451,7 @@ There is no password for `root`.
 
 To exit `screen` type `CTRL-A K` and then `y`.
 
-##### Carrier Board with Serial Console Connector
+#### Carrier Board with Serial Console Connector
 
 To log in using the serial console you need to connect a FTDI 3.3V USB-to-UART adapter to the serial console port on the device. You need to make sure that your adapter is a 3.3V version. Using a 5V version will destroy the SoC. You can find these adapters on Amazon: https://www.amazon.com/gp/product/B06ZYPLFNB. These adapters have the following pinout:
 
@@ -580,7 +497,7 @@ There is no password for `root`.
 
 To exit `screen` type `CTRL-A K` and then `y`.
 
-#### Logging in via SSH
+### Logging in via SSH
 
 The device is configured to obtain an IP address via DHCP using the wired Ethernet port. The device identifies itself as `weighpoint` to the DHCP server. To determine if the server resolves the address correctly you can ping the device:
 
@@ -609,7 +526,7 @@ For details on SSH configuration for the device refer to section **SSH Configura
 
 
 
-## Build System Layout
+# Build System Layout
 
 The build system is entirely self-contained in a single directory `ts-weighpoint` that contains all the necessary Yocto Project tools and layers as well as the build environment itself.
 
@@ -629,7 +546,7 @@ The toplevel directory contains these files:
 * `RELEASE-NOTES.md`: Release notes
 
 
-### Upstream Layers
+## Upstream Layers
 
 The `layers` subdirectory contains the following upstream layers. Upstream layers are retrieved from different source to build the target images.
 
@@ -645,9 +562,9 @@ The `layers` subdirectory contains the following upstream layers. Upstream layer
 * `poky`: Yocto project core
 
 
-### Custom Layers
+## Custom Layers
 
-#### meta-thayerscale-distro
+### meta-thayerscale-distro
 
 This layer is the Thayer Scale distribution layer. It provides the settings for the `ts-weighpoint` distribution (`conf/distro/ts-weighpoint.conf`), recipes for software adaptations as well as the definitions for the target images. For example, the recipe for the WeighPoint development target image is `recipes-core/images/core-image-weighpoint-dev.bb`.
 
@@ -655,9 +572,9 @@ The layer is meant to be a container for all of the application recipes for the 
 
 
 
-## System Configuration
+# System Configuration
 
-### Users and Passwords
+## Users and Passwords
 
 The build system creates all the default users for system services etc. That of course also includes the login for the `root` user. If you want to change the password for the `root` user edit the variable `ROOT_PASSWORD` in the file `build/conf/weighpoint.conf`.
 
@@ -668,14 +585,14 @@ System users are created by setting the password to `<system>` in the `username:
 A daemon user is similar to a system user but has a home directory. To create a daemon user set the password to `<daemon>` in the `username:password:groups` list.
 
 
-### User Automatic Login
+## User Automatic Login
 
 A non-priviledged user account can be set up for the system to automatically log and run commands. This user is set with the variable `AUTO_LOGIN_USER` in the file `build/conf/weighpoint.conf`. The user account specified by this variable must be one of the user accounts configured with the variable `NEWUSERS`.
 
 If after logging into the system needs to run any commands they can be added to the file `profile.<user>` where `<user>` is the name of the user configured for automatic login. The file resides in `meta-thayerscale-distro/recipes-core/images/files`. The content of the file is appended verbatim to the `.profile` file in the user's home directory.
 
 
-### SSH Configuration
+## SSH Configuration
 
 The build system can configure SSH login with RSA key pairs for users. You can control for what user accounts you want to create SSH access with keys by editing the variable `SSH_USERS` in the file `build/conf/weighpoint.conf`. The variable is a space-delimited list of user names. If you add a user name to the list you need to make sure that is has previously been created (see `NEWUSERS` above).
 
@@ -690,9 +607,9 @@ $ ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -i build/deploy/keys/<us
 Replace `<target-ip>` with the actual IP address of your target and `<user>` with the actual user name.
 
 
-### Network configuration
+## Network configuration
 
-#### Wireless Networks
+### Wireless Networks
 
 Connections to wireless networks are handled by *Network Manager*. You can use the Network Manager command line interface `nmcli` to manage connections to wireless networks.
 
@@ -735,7 +652,7 @@ Network Manager stores connection information in connection files named `<ssid>.
 
 If you mistype a password and the connection fails Network Manager still creates the connection file with the incorrect password. To correct it you have to remove the connection file first because Network Manager ignores the password provided with the command line when a connection file for a connection is present. You can use nmcli to delete a connection: `nmcli c delete <connection>` where *<connection>* is the ssid of the wireless network.
 
-#### Bluetooth
+### Bluetooth
 
 Verdin modules with WiFi support also provide Bluetooth.
 
@@ -859,7 +776,7 @@ Device F2:6A:3E:3D:5B:EA (random)
 Changing F2:6A:3E:3D:5B:EA trust succeeded
 ```
 
-### Boot Media Configuration and Creation
+## Boot Media Configuration and Creation
 
 The build system automatically creates complete images for the boot medium. The boot medium can either be a SD card that is plugged into the SD card socket of the Verdin Development Board (or other carrier board if equipped with a SD card slot) or the on-board eMMC. The storage space on the boot medium is divided into several partitions. The partition layout is defined by configuration files in the directory `meta-thayerscale-distro/wic`.
 
@@ -916,7 +833,7 @@ A partition is defined by the `part` keyword followed by a list of parameters:
 
 *Note:* If a *mount point* has been provided, WIC adds the partition to `/etc/fstab` automatically. Mount options for the file system is set to *defaults*. You can specify different mount options by adding the `--fsoptions "<mount options>"` to the list of parameters. `<mount options>` is a free-from string and must be enclosed in quotes. WIC copies the string verbatim into `/etc/fstab`.
 
-### Media Automounting
+## Media Automounting
 
 The system automatically mounts media block devices e.g. USB thumb drives.
 
@@ -926,7 +843,7 @@ The first `\<drive>` plugged into a USB port is `a`, the second drive plugged in
 
 The first `\<partition>` of a drive is 1, etc. However, only partitions with valid file systems are mounted. Valid file system types are ext2, ext3, ext4, fat, vfat.
 
-### Hardware Clocks
+## Hardware Clocks
 
 Hardware clocks, also commonly referred to as real-time clocks (RTC), keep the "wall clock" time while the system is powered off and the kernel cannot maintain the system time. Hardware clock are powered from a battery so they keep running while the system is powered down. When the system boots the system time gets restored from the hardware clock.
 
@@ -1025,9 +942,9 @@ The `-f` parameter can be used with all `hwclock` subcommands: `-r`, `-w` and `-
 
 
 
-## Hardware configuration
+# Hardware configuration
 
-### I2C Bus
+## I2C Bus
 
 The Linux i2c-tools package is installed on the system and the tools can be used to examine the i2c buses, probe devices as well as read and write registers of connected i2c devices.
 
@@ -1142,7 +1059,7 @@ When the `i2c-detect` tool shows `UU` instead of the address it indicates that d
 
 
 
-## Root File System Configuration
+# Root File System Configuration
 
 The recipes in `meta-thayerscale-distro\recipes-core\images` define various configurations for the target root file system by selecting what software packages are installed.
 
@@ -1172,11 +1089,11 @@ To add software packages to development and production images alike you can use 
 
 
 
-## Package Management
+# Package Management
 
 The build system assembles the root file system using the Red Hat Package Manager (RPM). The RPM package manager is also installed on the target's root file system for package maintenance.
 
-### Querying Installed Packages
+## Querying Installed Packages
 
 To query the package database for all installed packages use:
 
@@ -1243,7 +1160,7 @@ gstreamer1.0-plugins-base-audioresample-1.20.0.imx-r0.armv8a_mx8mm
 ```
 
 
-### Installing Packages
+## Installing Packages
 
 Packages can be installed locally using their RPM package file (ending in .rpm). A package file can be copied to the target using sftp. The RPM package manager does not download from a remote server. In fact, it does not have the capability to do so.
 
@@ -1265,7 +1182,7 @@ xz-doc-5.2.6-r0.armv8a.rpm
 For illustration purposes the first command lists all packages that have `xz` in their name. The second command installs the package and the third validates the installation.
 
 
-### Removing Installed Packages
+## Removing Installed Packages
 
 Installed packages can be removed from the system using the `rpm -e <packagename>` syntax:
 
@@ -1280,7 +1197,7 @@ xz-5.2.6-r0.armv8a
 xz-dev-5.2.6-r0.armv8a
 ```
 
-### Upgrading Installed Packages
+## Upgrading Installed Packages
 
 Installed packages can be upgraded using the `rpm -U <packagename>` syntax:
 
@@ -1296,7 +1213,7 @@ If the package is not yet installed, upgrading works the same as installing. If 
 
 
 
-## Application Development
+# Application Development
 
 To add new applications to the build system two items are required:
 
@@ -1309,7 +1226,7 @@ Applications can be developed in essentially any programming language including 
 
 
 
-## Software Development Kit (SDK)
+# Software Development Kit (SDK)
 
 This section describes how to use the Yocto Project build system to create a software development kit (SDK) only. The document [README-SDK](docs/README-SDK.md) explains the usage of the SDK.
 
@@ -1368,7 +1285,7 @@ For distribution of an SDK you need to provide the following to your developers:
 * The document [README-SDK](docs/README-SDK.md) with instructions for SDK usage.
 
 
-## Toradex Easy Installer (TEZI)
+# Toradex Easy Installer (TEZI)
 
 Toradex Easy Installer (TEZI) is a small Linux system that can run entirely in RAM so that the internal flash (eMMC) can be erased, repartioned, formatted, and written. All Toradex modules have TEZI preinstalled on their internal flash memory. They boot TEZI by default. TEZI presents itself with a user interface through which images can be selected and written to the internal flash. Once the internal flash has been written with a new image, the module will then boot that image and TEZI is no longer available.
 
@@ -1389,7 +1306,7 @@ to show the TEZI screen:
 The purpose of TEZI is to simplify installing of custom images on the internal flash. Since the flash is soldered onto the module it cannot be preprogrammed anymore using a flash programmers as it is common for high-volume production. Therefore Toradex preprograms the module's internal flash with TEZI.
 
 
-### Installing Images with TEZI
+## Installing Images with TEZI
 
 TEZI can install from network servers or from USB drives. If the module is connected to a network with Internet access, TEZI will search the preconfigured Toradex servers for images and show them.
 
@@ -1419,7 +1336,7 @@ During the installation TEZI will display a slide show. Do not turn off the mood
 
 Rebooting the module or powering it off and powering it on again will then boot the installed image.
 
-### Preparing a USB Drive with TEZI Images
+## Preparing a USB Drive with TEZI Images
 
 The build system automatically creates TEZI images. TEZI images are nothing more than *tar* archives that contain the actual image binaries and meta data.
 
@@ -1431,11 +1348,11 @@ Weighpoint TEZI images are named `core-image-weighpoint-<use>-<module>-<timestam
 
 The *tar* archives have to extracted for TEZI to be able to use them. Linux and Windows system can extract the archives by double-clicking on them. As destination choose the USB inserted into your computer. Make sure that you keep the archives directory structure including the toplevel directory.
 
-### Restoring TEZI
+## Restoring TEZI
 
 It is possible to restore TEZI on a module whose eMMC has been programmed with a different image. For that the USB software download mode of the NXP i.MX8M processor is used. It requires specific tools and following a procedure to enable the USB software download mode. Toradex has a detailed description on their website: [Loading Toradex Easy Installer](https://developer.toradex.com/easy-installer/toradex-easy-installer/loading-toradex-easy-installer/).
 
-### Image Feeds
+## Image Feeds
 
 TEZI fetches images over the network from *image feeds*. Image feeds are sets of images that are provided for download by a web server. The default configuration of TEZI includes URLs to the Toradex image feeds. If the module is connected to a network and through that network has access to the Internet a list of images provided by the Toradex image feeds is shown.
 
@@ -1519,7 +1436,7 @@ $ sudo tar  xvf /path/to/image/core-image-weighpoint-dev-verdin-imx8mp-<timestam
 $ sudo tar  xvf /path/to/image/core-image-weighpoint-prd-verdin-imx8mp-<timestamp>-Tezi_1.0.tar --strip-components=1 -C /usr/share/nginx/html/tezi/tswp-prd/
 ```
 
-#### **Manually Adding the Image Feed to TEZI**
+### **Manually Adding the Image Feed to TEZI**
 
 Now you can use the TEZI user interface to add the image feed from your server to it. Click on `Feeds (f)` to open the feeds dialog and add your server:
 
@@ -1527,7 +1444,7 @@ Now you can use the TEZI user interface to add the image feed from your server t
 
 Enter the feed's URL in the text field as `http://<servername>/tezi/image_list.json` replacing `<servername>` with the name of the server you entered into the NGINX configuration. Click on the add button (button with green + sign) to add the feed. The click on OK. TEZI will then contact the server to obtain the image list.
 
-#### **Using Zeroconf to Detect the Image Feed on a Local Network**
+### **Using Zeroconf to Detect the Image Feed on a Local Network**
 
 Entering the image feed server URL is cumbersome and error prone. Therefore TEZI also offers the possibility to detect image feed servers on a local network. For that purpose TEZI implements [Zero Configuration Networking (Zeroconf)](http://www.zeroconf.org/). Through Zeroconf a server advertises available services on the local network where clients can detect them.
 
@@ -1558,7 +1475,7 @@ There is no need for restarting the Avahi service as it monitors the directory a
 
 *(zeroconf)* after the feed description indicates that the feed was detected on the local network through Zeroconf.
 
-#### **Automatic Image Installation**
+### **Automatic Image Installation**
 
 An image can be tagged for automatic installation as soon as TEZI detects it. Used in conjunction with Zeroconf, that is particularly useful in a production environment.
 
@@ -1575,11 +1492,11 @@ to
 ```
 
 
-## FreeRTOS Firmware Image for M Core
+# FreeRTOS Firmware Image for M Core
 
 This section describes how to use the integrated FreeRTOS build system to create firmware images for the M core on the SoC.
 
-### Building with the FreeRTOS Build Script
+## Building with the FreeRTOS Build Script
 
 The script `tools/fbuild.sh` automatically builds FreeRTOS images using the integrated FreeRTOS build environment in `firmware`.
 
@@ -1643,7 +1560,7 @@ The FreeRTOS image is copied into the machine's deployment directory of the Yoct
 
 Since loading of the M core firmware image is carried out by the u-boot bootloader, the bootloader parttion on the eMMC of the Verdin module has to be updated. The easiest way of accomplishing that is through the TEZI installer. Please refer to section [Installing Images with TEZI](#installing-images-with-tezi) for details.
 
-### Weighpoint FreeRTOS Firmware
+## Weighpoint FreeRTOS Firmware
 
 The source code for the Weighpoint firmware is located in `firmware/src/weighpoint`. When selecting the *weighpoint* image the build script builds the source in that directory. Additional application sources can be added to the `firmware/src` directory and to the build sctipt accordingly.
 
@@ -1667,7 +1584,7 @@ INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|init|weighp
 INFO  [weighpoint_main.c](rpmsg_task:249) Init: weighpoint
 ```
 
-### Remote Processor Messaging
+## Remote Processor Messaging
 
 The firmware creates a communication channel from the M core to the Linux system running on the A53 cores via *Remote Processor Messaging (RPMsg)*. Once the application on the M core establishes the connection the Linux driver creates a tty device through which Linux applications can send messages to and recevice messages from the FreeRTOS applicaton on the M core. That device is `/dev/ttyRPMS30`.
 
@@ -1703,7 +1620,7 @@ root@ts-weighpoint:~# systemctl stop mqtt-rpmsg
 
 or use the MQTT publish and subcribe tools to send messages via MQTT to the remote core which we do recommend.
 
-### Message Types
+## Message Types
 
 The Weighpoint application for the M core accepts messages from different message types. The messages need to be formatted as `|<message type>|<message body>`. The content of `<message body>` depends on the message type. The following message types are defined.
 
@@ -1723,7 +1640,7 @@ INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "incorrect me
 ERROR [weighpoint_main.c](rpmsg_task:336) Invalid message: "incorrect message"
 ```
 
-### CAN Bus
+## CAN Bus
 
 The M core uses the CAN1 interface to send messages to and receive messages from a connected CAN bus. On the Verdin development board the CAN bus connectors are double row pin connectors:
 
@@ -1766,7 +1683,7 @@ rxid | filter | mask | rxid & mask | filter & mask | result
 124h | 122h   | 7feh | 124h        | 122h          | block
 
 
-### CAN Bus Testing
+## CAN Bus Testing
 
 To test CAN bus operation we recommend connecting the Verdin development board to an off-the-shelf USB CAN adapter. For our test we have been using the [Innomaker USB2CAN-Module](https://www.inno-maker.com/product/usb-can/):
 
@@ -1830,7 +1747,7 @@ Transmitting CAN frames:
    * `canid` - 11-bit CAN bus identifier (3 characters in hexadecimal format)
    * `data` - data of up to 8 bytes in hexadecimal format
 
-### CAN Troubleshooting
+## CAN Troubleshooting
 
 CAN buses are pretty straight forward. If devices cannot exchange data over a CAN bus, the first things to check are:
 
@@ -1857,24 +1774,24 @@ If you suspect that the CAN controllers are not outputting any signals connect a
 
 The signal trace of the frame should now appear on the oscilloscope's screen which indicates that sending is working correctly at least from the device the send was issued from. If the receiving end is not getting any data, check the configuration.
 
-### FreeRTOS Application Development
+## FreeRTOS Application Development
 
 For details on developing applications for the FreeRTOS operating system running on the Cortex M7 core refer to the document [README-FREERTOS](docs/README-FREERTOS.md).
 
-## MQ Telemetry Transport (MQTT)
+# MQ Telemetry Transport (MQTT)
 
 MQTT is a lightweight, publish-subscribe, machine-to-machine network protocol for message queue service. MQTT uses a broker to relay messages between clients. The Weighpoint system uses MQTT to send messages between local software components. The message broker on the Weighpoint system is [Eclipse Mosquitto](https://mosquitto.org/), an open-source MQTT message broker that implements MQTT protocol versions 5.0, 3.1.1, and 3.1.
 
 Clients connect to the broker typically using TCP sockets. The send messages by publishing them to *topics* and receive messages by subsribing to topics. Topics are identified by their names.Topic names can be any UTF-8 string, although the use of special characters such as spaces, tabs, etc. is not recommended. It is common practice to use a hiearchy in topic with several elements. The elements are separated by a `/`.
 
-### Weighpoint MQTT Topics
+## Weighpoint MQTT Topics
 
 The Weighpoint topic hierachy starts with `tswp`. The currently defined topics are:
 
 * `tswp/rproc/tx` - messages sent to this topic are forwarded by the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) to the FreeRTOS application running on the M core
 * `tswp/rproc/rx` - messages received from the FreeRTOS application running on the M core are published to this topic by the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
 
-### Message Broker Security
+## Message Broker Security
 
 The Mosquitto MQTT broker listens on these ports for incoming connections:
 
@@ -1885,7 +1802,7 @@ While MQTT supports client authentication and authorization, it is currently not
 
 Message broker security will be added to a future release.
 
-### MQTT-RPMsg Gateway
+## MQTT-RPMsg Gateway
 
 The MQTT-RPMsg Gateway relays messages received from MQTT to the FreeRTOS application on the M core via RPMsg and publishes messages received from the FreeRTOS application on the M core via RPMsg to MQTT. For details on RPMsg see [Remote Processor Messaging](#remote-processor-messaging).
 
@@ -1920,13 +1837,13 @@ The command line parameters of the commands are:
 
 *Note:* If you would like to separate sending and receiving you can use a SSH connection as a second commandline console and execute the subscribe command on one console and the publish command on another. Please refer to [Logging in via SSH](#logging-in-via-ssh) for details on how to log into the system using SSH.
 
-#### MQTT-RPMsg Gateway Message Definitions and Examples
+### MQTT-RPMsg Gateway Message Definitions and Examples
 
 The following sections explain the messages that can be sent via MQTT from Linux to the M core application. To follow the output on the M core console a serial terminal must be connected. See section [Weighpoint FreeRTOS Firmware](#weighpoint-freertos-firmware) for details.
 
 To see CAN frames sent to the CAN bus, conenct a USB-to-CAN adapter to your Linux system and follow the instructions in [CAN Bus Testing](#can-bus-testing) to configure it. Use `candump <canif>` to output received messages.
 
-##### Init Message
+#### Init Message
 
 The *init* message is sent by RPMsg driver when it loads on system startup. The message does not invoke any actual function on the M core firmware other than being printed to the M core console. It can be extended to carry out functions according to the message payload.
 
@@ -1945,7 +1862,7 @@ INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|init|hello 
 INFO  [weighpoint_main.c](rpmsg_task:249) Init: hello world
 ```
 
-##### Echo Message
+#### Echo Message
 
 The *echo* message causes the M core firmware to send the received message payload back to the Linux system.
 
@@ -1967,7 +1884,7 @@ INFO  [weighpoint_main.c](rpmsg_task:245) Got message from <1024>: "|echo|hello 
 INFO  [weighpoint_main.c](rpmsg_task:333) Sent echo: "hello universe"
 ```
 
-##### CAN Send Message
+#### CAN Send Message
 
 The *cansend* message sends a CAN frame to the M core firmware which then outputs it to the CAN bus.
 
@@ -2017,7 +1934,7 @@ $ candump  can0
   can0  321   [8]  11 22 33 44 55 66 77 88
 ```
 
-##### CAN Receive Message
+#### CAN Receive Message
 
 CAN frames sent from a device on the CAN bus are received by the M core firmware and sent to the Linux system.
 
@@ -2050,7 +1967,7 @@ root@ts-weighpoint:~# mosquitto_sub -t tswp/rproc/rx
 122#11eeffdeadbeef
 ```
 
-##### CAN Receive Buffer Message
+#### CAN Receive Buffer Message
 
 CAN filter and mask for receiving CAN frames can be set using the *canrxmb* message.
 
@@ -2074,11 +1991,11 @@ INFO  [weighpoint_main.c](rpmsg_task:314) Setting CAN RX MB: filter <0x122>, mas
 
 For details on CAN bus identifiers and filtering, refer to [CAN Bus](#can-bus).
 
-### MQTT Web Application
+## MQTT Web Application
 
 The Weighpoint system has the *LigHTTP* webserver installed. Through this server it can serve web pages to clients to provide a remote monitoring and user interface. To exchange data with the system the web applications can connect to the MQTT broker using the web socket interface. A demo application is included with the system.
 
-#### Usage
+### Usage
 
 The application is a simple web form to demonstrate sending and receiving MQTT messages from within a web browser. The application can be accessed by either entering `http://ts-weighpoint` or `http://<ip-address>` with the IP address of the Weighpoint system into the address bar of a web browser running on another system connected to the same network:
 
@@ -2102,7 +2019,7 @@ Topic Sub: tswp/rproc/rx, Message : Hello World
 
 The web application demonstrates how MQTT messages can be sent from the web form as well as asynchronously be received which is important for a monitoring web UI where the state of the monitored system can change without first submitting data from the form. For example, if a CAN message is received by the CAN controller and M core it is displayed in the message box without the need to refresh the web page.
 
-#### Development
+### Development
 
 The demo application can be used as a basis for development of a production application. Its source code is located in `ts-weighpoint/layers/meta-thayerscale-distro/recipes-application/tswp-web/files` and consists of these files:
 
@@ -2123,11 +2040,11 @@ The Java script functions in `tswp.js` implement the functionality to connect to
 The functions use functions and objects from the Eclipse Paho Java Script MQTT library. This library has to be present in the document root of the web server. It is currently installed with the demo web application in the same directory of the document root.
 
 
-## Additional System Components
+# Additional System Components
 
 This section describes the integration of additional, non-standard open-source system components.
 
-### OpENer
+## OpENer
 
 OpENer is an open-source Ethernet/IP stack for I/O adapter devices. It has orginally been developed by *Rockwell Automation, Inc.* and is licensed under an adapted BSD style license. OpENer supports multiple I/O and explicit connections and include the necessary objects and services to make EthernetIP-compliant products as defined in [The Etnernet/IP Specification](https://www.odva.org/wp-content/uploads/2020/05/PUB00213R0_EtherNetIP_Developers_Guide.pdf) published by [ODVA](http://www.odva.org/).
 
@@ -2156,7 +2073,7 @@ The device and assemblies can be queried and accessed with an Ethernet/IP scanne
 
 To test connectivity to the OpENer adapter running on the Weighpoint system enter the IP address or hostname into the field *Target Node IPv4 address* and click on the button *Send ListIdentity Request (UDP boradcast)*. The tool will find the Weighpoint system and show it in the box *List of identified devices*. Clicking on the device list entry will show the device parameters in the box *Selected target device*.
 
-### Profinet
+## Profinet
 
 Profinet is another industrial Ethernet solution. The Profinet stack built by the recipe in `ts-weighpoint/layers/meta-thayerscale-distro/recipes-connectivity/profinet` has been developed by *RT Labs*. The project is licensed under a modified GPLv3. The recipe builds the source code from [Profinet's GitHub repository](https://github.com/rtlabs-com/p-net).
 
@@ -2178,7 +2095,7 @@ To discover Profinet devices on the network click the *Browse* button and in the
 
 Selecting the device and clicking on the *Start LED Flash* button executes the `set_profinet_leds` script. The script simply creates files for the two simulated LEDs in the directory from where `pn_dev` was started.
 
-### Software Updater
+## Software Updater
 
 The system is equipped with a simple software updater service that can install software packages (from RPM archives). The updater service works in conjunction with the media automount service. The updater service does not automatically install packages but communicates with the UI (or another application) via 2 MQTT channels:
 

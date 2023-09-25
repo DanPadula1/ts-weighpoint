@@ -2,39 +2,15 @@
 
 
 
-# Weighpoint Linux Operating System Stack for Thayer Scale
+<font size="5"><b>Weighpoint Linux Operating System Stack for Thayer Scale</b></font>
 
 Release notes for the Linux operating system stack for Thayer Scale Weighpoint.
 
-## Table of Contents
+# Table of Contents
 
--   [Image File Name Nomenclature](#image-file-name-nomenclature)
--   [Flashing Images](#flashing-images)
-    -   [Flashing on Linux Systems](#flashing-on-linux-systems)
-    -   [Flashing on Windows Systems](#flashing-on-windows-systems)
--   [Release 2023-05-12](#release-2023-05-12)
-    -   [FreeRTOS Application Development](#freertos-application-development)
--   [Release 2023-03-24](#release-2023-03-24)
-    -   [LigHTTPd and MQTT Websockets](#lighttpd-and-mqtt-websockets)
-    -   [Ethernet/IP Device Stack Integration](#ethernetip-device-stack-integration)
-    -   [Profinet Device Stack Integration](#profinet-device-stack-integration)
--   [Release 2023-03-17](#release-2023-03-17)
-    -   [M Core Firmware Updates](#m-core-firmware-updates)
--   [Release 2023-03-10](#release-2023-03-10)
-    -   [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway)
--   [Release 2023-03-03](#release-2023-03-03)
-    -   [M Core Firmware](#m-core-firmware)
--   [Release 2023-01-13](#release-2023-01-13)
-    -   [Toradex Easy Installer (TEZI) Images](#toradex-easy-installer-tezi-images)
--   [Release 2023-01-02](#release-2023-01-02)
-    -   [Development and Production Images](#development-and-production-images)
-    -   [Weighpoint Application](#weighpoint-application)
-    -   [Display Server](#display-server)
-    -   [Splash Screen](#splash-screen)
-    -   [Device Configuration](#device-configuration)
+[[TOC]]
 
-
-## Image File Name Nomenclature
+# Image File Name Nomenclature
 
 Image file names follow this nomenclature:
 
@@ -88,9 +64,9 @@ The output shows the hash of the file but you have to compare it manually to the
 If you are flashing an eMMC or a SD card it is recommended that you read out the medium again, create the checksum and compare it to the provided checksum.
 
 
-## Flashing Images
+# Flashing Images
 
-### Flashing on Linux Systems
+## Flashing on Linux Systems
 On Linux systems a compressed image can directly be flashed to an SD card using the command ling.
 
 1. Insert your SD card into a SD card reader connected to your workstation and determine the device:
@@ -116,7 +92,7 @@ The command then asks for your password to obtain root privileges from the syste
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
 
-### Flashing on Windows Systems
+## Flashing on Windows Systems
 On Windows systems flashing images is a multi-step process requiring a tool to uncompress the image and then another one to copy the uncompressed image to the SD card.
 
 For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompress the image and then [Rufus](https://rufus.ie/en/) to copy the uncompressed image to the SD card.
@@ -164,54 +140,75 @@ For the following instructions we use [7-Zip](https://www.7-zip.org/) to uncompr
 
 The copying process takes a while dependent and image size (development images are considerabely larger than production images) and the speed of the SD card. Once copying has completed you can remove the SD card from the reader and insert it into the SD card slot of the Verdin development board.
 
-## Release 2023-05-12
 
-### FreeRTOS Application Development
+# Release 2023-09-11
+
+## LVDS Display Integration
+This release adds the device tree overlay for the LVDS display. The integration rotates the application output by 270 degrees for portrait format. Rotation is accomplished by Wayland/Weston. The configuration file for Weston is `/etc/xdg/weston/weston.ini`.
+
+The touch screen output from the diplay is USB and connects to J1 on the carrier board. Pinout of the display and the carrier board are different and a special cable is required.
+
+Signal  | Display Pin | Carrier Board Pin
+------- | ----------: | ----------------:
+VDD +5V | 2           | 1
+GND     | 1           | 5
+D+      | 4           | 3
+D-      | 5           | 2
+XGND    | 3           | 4
+
+*Note:* `XGND` does not need to be connected for the touch screen to function.
+
+Qt always uses the first display of a system. The LVDS display becomes the first display and hence the Weighpoint application is shown on the LVDS display. The `/etc/xdg/weston/weston.ini` file has one `[output]` section per display. To disable a display set `mode=off` in the section for the display.
+
+
+# Release 2023-05-12
+
+## FreeRTOS Application Development
 This release adds tooling for FreeRTOS application development using VSCode including debugging from within VSCode using Segger J-Link debug probes.
 
-## Release 2023-03-24
+# Release 2023-03-24
 
-### LigHTTPd and MQTT Websockets
+## LigHTTPd and MQTT Websockets
 This release integrates the web server LigHTTPd together with a sample web application that connects to the Mosquitto MQTT server using websockets. The sample web application is automatically loaded into the browser when given the hostname (*ts-weighpoint*, if the DHCP server of the network resolves hostnames received by clients) or alternatively the IP address.
 
-### Ethernet/IP Device Stack Integration
+## Ethernet/IP Device Stack Integration
 This release integrates the OpENer Ethernet/IP device stack developed by Rockwell Automation and released as open source. In addition to the shared libraries for runtime and header files for development there is a sample device adapter called *OpENer* to demonstrate the functionality. The sample application is only installed in the development image. The production image does not include it but only the runtime libraries.
 
-### Profinet Device Stack Integration
+## Profinet Device Stack Integration
 This release integrates the Profinet device stack developed by RT-Labs and released as open source. In addition to the shared libraries for runtime and header files for development there is a sample device adapter called *pn_dev* to demonstrate the functionality. The sample application is only installed in the development image. The production image does not include it but only the runtime libraries.
 
 
-## Release 2023-03-17
+# Release 2023-03-17
 
-### M Core Firmware Updates
+## M Core Firmware Updates
 The M core firmware has been substanially extended to be able to send messages to and receive messages from a CAN bus.
 
 
-## Release 2023-03-10
+# Release 2023-03-10
 
-### MQTT-RPMsg Gateway
+## MQTT-RPMsg Gateway
 This release adds the MQTT-RPMsg Gateway to the Weighpoint system. The gateway accepts MQTT messages on one MQTT topic (default `tswp/rproc/tx`) and forwards them verbatim to the remote processor (M core) via RPMsg. In return it receives messages from the remote processor (M core) and publishes them to another MQTT topic (default `tswp/rproc/rx`). The gateway is started as a systemd service when the system boots.
 
 
-## Release 2023-03-03
+# Release 2023-03-03
 
-### M Core Firmware
+## M Core Firmware
 This release adds building and executing the M7 core firmware based on FreeRTOS. The M7 core firmware is integrated into building the image files for the Verdin modules. The firmware is started on boot by the u-boot bootloader. The current firmware establishes an RPMsg channel with the A53 core. Linux applications can communicate with the firmware through a tty device.
 
 
-## Release 2023-01-13
+# Release 2023-01-13
 
-### Toradex Easy Installer (TEZI) Images
+## Toradex Easy Installer (TEZI) Images
 This release adds the creation of images suitable for use with the Toradex Easy Installer (TEZI). TEZI is preinstalled on all Toradex modules and facilitates flashing of the on-module eMMC with customer production images. This release updates the build system so that it is capable of creating TEZI image files. It also includes instructions on how to use TEZI images to flash Verdin modules from a USB drive.
 
 Also included are detailed instructions on how set up an NGINX web server to serve TEZI images to modules connected on the same network as the server. Additionally, configuration for the Linux Zeroconf server Avahi is provided. Avahi enables Verdin modules with TEZI to discover the TEZI image installation feed on the web server without any user interaction.
 
 
-## Release 2023-01-02
+# Release 2023-01-02
 
 This is the first release of the operating system stack for Weighpoint.
 
-### Development and Production Images
+## Development and Production Images
 This release provides production and development images. See section *Image File Name Nomeclature* above for image naming conventions.
 
 Production and development images differ as follows:
@@ -220,22 +217,22 @@ Production and development images differ as follows:
 * Production images disable logins from serial and virtual terminals.
 * Production images require keys for SSH login. The keys are preprogrammed for the *root* user.
 
-### Weighpoint Application
+## Weighpoint Application
 After to operating system boot process has completed the Weighpoint application is automatically started. For this release the application is simply an analog clock that consumes the entire screen. Because of the screen's form factor the clock is shown as an oval rather than a circle. The actual Weighpoint application has to take the screen's aspect ratio into consideration.
 
 The analog clock is a Qt demo application.
 
 Should the Weighpoint application crash for any reason the system attempts to restart it automatically.
 
-### Display Server
+## Display Server
 The system uses *Weston*, the reference implementation of the *Wayland* protocol, as display server. Applications talk to Weston using the Wayland protocol. Weston then renders the application's viewports to the screen and dispatches events received from input devices to applications.
 
 Before the Weighpoint application is started Weston is started in *kiosk* mode. Kiosk mode means than a single application occupies the entire screen. There are no title and status bars and no application launchers.
 
-### Splash Screen
+## Splash Screen
 A splash screen with the Thayer logo is shown during startup. However, the Verdin SoMs initialize the Linux framebuffer after about 8s to 9s into the boot process. Shortly thereafter the Weighpoint application starts. Hence, the splash screen is only show for a short period of time.
 
-### Device Configuration
+## Device Configuration
 
 1. Touch Screen
    
