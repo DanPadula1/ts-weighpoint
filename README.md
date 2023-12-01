@@ -23,6 +23,7 @@ Version     | Date       | Author             | Description
 1.7         | 2023/03/21 | Rudolf J Streif    | Updates for M Core Application Development, MQTT Web Application
 1.8         | 2023/03/22 | Rudolf J Streif    | Integration of OpENer and Profinet
 1.9         | 2023/05/11 | Rudolf J Streif    | Moved FreeRTOS Application Development to its own [README-FREERTOS](docs/README-FREERTOS.md)
+2.0         | 2023/11/29 | Rudolf J Streif    | Updated RPMsg messages to include a newline character at the end for tokenization
 
 
 
@@ -1612,6 +1613,8 @@ INFO  [weighpoint_main.c](rpmsg_task:333) Sent echo: "Test Message"
 
 The M core application understands several different messages types. Please see section [Message Types](#message-types) for details.
 
+*Note:* When sending messages directly to the RPMsg device with `echo` or from an application, all messages must be terminated with a newline character (`\n`).
+
 *Note:* If the [MQTT-RPMsg Gateway](#mqtt-rpmsg-gateway) is running on the Weighpoint system, which is the default, connecting to `/dev/ttyRPMSG30` interferes with the gateway operation. For testing, you may either stop the gateway with
 
 ```
@@ -1819,7 +1822,7 @@ To test login through the system console and execute:
 
 ````
 root@ts-weighpoint:~# mosquitto_sub -h localhost -t tswp/rproc/rx &
-root@ts-weighpoint:~# mosquitto_pub -h localhost -t tswp/rproc/tx -m "|echo|hello wonderful world"
+root@ts-weighpoint:~# mosquitto_pub -h localhost -t tswp/rproc/tx -m "|echo|hello wonderful world\n"
 hello wonderful world
 ````
 
