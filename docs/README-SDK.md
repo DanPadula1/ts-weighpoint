@@ -7,23 +7,32 @@ Instructions for the Yocto Project Software Development Kit (SDK).
 
 ## Table of Contents
 
-- [History](#history)
-- [Instgallation Prerequisites](#installation-prerequisites)
-- [Standalone SDK](#standalone-sdk)
-  - [Standalone SDK Installation](#standalone-sdk-installation)
-  - [SDK Environment Initialization](#sdk-environment-initialization)
-  - [Building Applications with the Standalone SDK](#building-applications-with-the-standalone-sdk)
-    - [Simple C Application](#simple-c-application)
-    - [Using a Makefile](#using-a-makefile)
-    - [Using CMake](#using-cmake)
-  - [Target Deployment](#target-deployment)
-  - [Remote On-Target Debugging](#remote-on-target-debugging)
-- [Qt Development SDK](#qt-development-sdk)
-  - [Qt Development SDK Installation](#qt-development-sdk-installation)
-  - [QTCreator Integration](#qtcreator-integration)
-    - [Device Setup](#device-setup)
-    - [Kit Setup](#kit-setup)
-    - [Application Development](#application-development)
+- [Thayer Scale Weighpoint Yocto Project Software Development Kit (SDK)](#thayer-scale-weighpoint-yocto-project-software-development-kit-sdk)
+  - [Table of Contents](#table-of-contents)
+  - [History](#history)
+  - [Installation Prerequisites](#installation-prerequisites)
+  - [Standalone SDK](#standalone-sdk)
+    - [Standalone SDK Installation](#standalone-sdk-installation)
+    - [SDK Environment Initialization](#sdk-environment-initialization)
+    - [Building Applications with the Standalone SDK](#building-applications-with-the-standalone-sdk)
+      - [Simple C Application](#simple-c-application)
+      - [Using a Makefile](#using-a-makefile)
+      - [Using CMake](#using-cmake)
+    - [Target Deployment](#target-deployment)
+    - [Remote On-Target Debugging](#remote-on-target-debugging)
+  - [Qt Development SDK](#qt-development-sdk)
+    - [Qt Development SDK Installation](#qt-development-sdk-installation)
+    - [QtCreator Integration](#qtcreator-integration)
+      - [Device Setup](#device-setup)
+      - [Kit Setup](#kit-setup)
+        - [CMake Configuration](#cmake-configuration)
+        - [Qt Version Configuration](#qt-version-configuration)
+        - [Compiler Configuration](#compiler-configuration)
+        - [Debugger Configuration](#debugger-configuration)
+        - [Kit Assembly](#kit-assembly)
+      - [Application Development](#application-development)
+      - [Graphical Applications](#graphical-applications)
+      - [Target Installation](#target-installation)
 
 
 ## History
@@ -548,3 +557,34 @@ To debug the application click on the *debug* button (button with the green tria
 
 ![QtCreator Application Development](../artwork/qtcreator-appdev-9.png "Application Development")
 
+#### Graphical Applications
+
+Graphical applications require correct settings for the platform environment. To set the runtime environment for the remote target:
+
+1. Click on *Projects* (the wrench icon) in the QtCreator toolbar on the left.
+2. Under *Build & Run* click on *Run*.
+3. In the *Environment* section click on *Fetch Device Environment*. QtCreator will read the environment for the user (as set when creating the device, commonly `root`) and display it in a table as pairs of *Variable* and *Value*.
+4. Click on *Add* to add the following environment variables:
+
+   Variable        | Value
+   --------------- | --------------
+   QT_QPA_PLATFORM | wayland-egl
+   WAYLAND_DISPLAY | /run/wayland-0
+
+5. Optionally you may check the box next to *Show in Application Output when running*. Setting this option shows the environment settings in the application output window before running the application which may help with debugging target issues.
+
+![QtCreator Runtime Environment](../artwork/qtcreator-runtime-env.png "Runtime Environment")
+
+#### Target Installation
+
+QtCreator can install your application on the target. To enable target installation, edit the `<project>.pro` file and add
+
+```
+INSTALLS += target
+```
+
+By default the target installation path is `/opt/<project>/bin`. You can change that by setting:
+
+```
+target.path = /<path>/<to>/<executable>
+```
