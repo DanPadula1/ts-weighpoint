@@ -11,7 +11,7 @@ MACHINES=("verdin-imx8mp" "verdin-imx8mm")
 IMAGES=("core-image-weighpoint")
 
 # List of target image types
-IMAGETYPES=("production" "development" "standalone sdk" "qt sdk")
+IMAGETYPES=("production" "development" "platform sdk" "qt application sdk")
 
 
 # Code Section
@@ -59,11 +59,11 @@ select_image_type () {
             IMAGETYPE="-dev"
          break
 	      ;;
-	      "standalone sdk")
+	      "platform sdk")
             IMAGETYPE="-sdk"
          break
          ;;
-	      "qt sdk")
+	      "qt application sdk")
             IMAGETYPE="-qt6"
          break
 	      ;;

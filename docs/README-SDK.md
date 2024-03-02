@@ -10,9 +10,10 @@ Instructions for the Yocto Project Software Development Kit (SDK).
 - [Thayer Scale Weighpoint Yocto Project Software Development Kit (SDK)](#thayer-scale-weighpoint-yocto-project-software-development-kit-sdk)
   - [Table of Contents](#table-of-contents)
   - [History](#history)
+  - [SDK Variants](#sdk-variants)
   - [Installation Prerequisites](#installation-prerequisites)
-  - [Standalone SDK](#standalone-sdk)
-    - [Standalone SDK Installation](#standalone-sdk-installation)
+  - [Platform Development SDK](#platform-development-sdk)
+    - [Platform Development SDK Installation](#platform-development-sdk-installation)
     - [SDK Environment Initialization](#sdk-environment-initialization)
     - [Building Applications with the Standalone SDK](#building-applications-with-the-standalone-sdk)
       - [Simple C Application](#simple-c-application)
@@ -20,8 +21,8 @@ Instructions for the Yocto Project Software Development Kit (SDK).
       - [Using CMake](#using-cmake)
     - [Target Deployment](#target-deployment)
     - [Remote On-Target Debugging](#remote-on-target-debugging)
-  - [Qt Development SDK](#qt-development-sdk)
-    - [Qt Development SDK Installation](#qt-development-sdk-installation)
+  - [Qt Application Development SDK](#qt-application-development-sdk)
+    - [Qt Application Development SDK Installation](#qt-application-development-sdk-installation)
     - [QtCreator Integration](#qtcreator-integration)
       - [Device Setup](#device-setup)
       - [Kit Setup](#kit-setup)
@@ -40,29 +41,41 @@ Instructions for the Yocto Project Software Development Kit (SDK).
 Version     | Date       | Author             | Description
 ----------- | ---------- | ------------------ | -------------------------------------------
 1.0         | 2023/03/31 | Rudolf J Streif    | Initial Version
+1.1         | 2024/03/01 | Rudolf J Streif    | Added SDK Variants section, renamed "Standalone SDK" to "Platform SDK"
 
+
+## SDK Variants
+
+We are distinguishing the following SDK variants:
+
+* *Platform Development SDK*
+* *Qt Application Development SDK*
+
+The *Platform Development SDK* targets system developers in charge of writing middleware, services, libraries, and other software in support of the platform. These developers commonly use C or C++ as their main programming language, albeit the SDK is of course not limited to those. The SDK comprises all necessary development tools e.g. compilers, linkers, assemblers, build systems such as *make*, *cmake*, etc. The SDK is commonly used with editors and executing builds from the command line. Integration with IDEs such as VSCode, Eclipse, etc. is possible and at the discretion and subject to developer preferences.
+
+The *Qt Application Development SDK* targets application developers using Qt. Since Qt supports developing applications for different platforms and systems and provides abstraction layers for system dependent components, the SDK only contains the platform-dependent components that are necessary to support Qt. In general, application developers are discouraged to use system-dependent component, libraries, APIs etc. unless they are abstracted through the appropriate Qt wrappers.
 
 ## Installation Prerequisites
 
 To use the SDK you need the following items:
 
-* For standalone development: SDK installer: `ts-weighpoint-glibc-x86_64-core-image-weighpoint-dev-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
-* For Qt development with QtCreator: SDK installer: `ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
+* For platform (system) development: SDK installer: `ts-weighpoint-glibc-x86_64-core-image-weighpoint-dev-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
+* For Qt application development with QtCreator: SDK installer: `ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
 
 The SDK installers can be built with the build script `ts-weighpoint/tools/build.sh`. Choose option
 
-* *3) standalone sdk* for the Standalone SDK or option
-* *4) qt sdk* for the Qt SDK
+* *3) platform sdk* for the Platform Development SDK or option
+* *4) qt application sdk* for the Qt Application Development SDK
 
 when the build script asks *Please choose the image type to build*. The installers are placed into the directory `ts-weighpoint/build/deploy/sdk`. The SDK installers are self-extracting archives.
 
-## Standalone SDK
+## Platform Development SDK
 
-This section describes how to install and use the standalone SDK. If you would like to use the Qt development SDK refer to the section [Qt Development SDK](#qt-development-sdk).
+This section describes how to install and use the Platform SDK. If you would like to use the Qt Application Development SDK refer to the section [Qt Application Development SDK](#qt-application-development-sdk).
 
-### Standalone SDK Installation
+### Platform Development SDK Installation
 
-To install the standalone SDK, extract the SDK by running:
+To install the Platform Development SDK, extract the SDK by running:
 
 ```
 $ ./ts-weighpoint-glibc-x86_64-core-image-weighpoint-dev-cortexa53-verdin-imx8mp-toolchain-1.0.sh
@@ -351,13 +364,13 @@ You can set and clear breakpoints by clicking on the line numbers in the code pa
 
 
 
-## Qt Development SDK
+## Qt Application Development SDK
 
-This section describes how to install and use the Qt development SDK. If you would like to use the standalone SDK refer to the section [Standalone SDK](#standalone-sdk).
+This section describes how to install and use the Qt development SDK. If you would like to use the standalone SDK refer to the section [Platform SDK](#platform-sdk).
 
-### Qt Development SDK Installation
+### Qt Application Development SDK Installation
 
-To install the Qt development SDK, extract the SDK by running:
+To install the Qt Application Development SDK, extract the SDK by running:
 
 ```
 $ ./ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh
