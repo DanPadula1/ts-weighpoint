@@ -28,5 +28,6 @@
     "bitbake.pathToEnvScript": "${workspaceFolder}/layers/poky/oe-init-build-env",
     "bitbake.pathToBuildFolder": "${workspaceFolder}/build",
     "bitbake.pathToBitbakeFolder": "${workspaceFolder}/layers/poky/bitbake",
-    "bitbake.sdkImage": "core-image-weighpoint-dev"
+    "bitbake.sdkImage": "core-image-weighpoint-dev",
+    "task.saveBeforeRun": "always"
 }
