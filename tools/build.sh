@@ -60,11 +60,11 @@ select_image_type () {
          break
 	      ;;
 	      "platform sdk")
-            IMAGETYPE="-sdk"
+            IMAGETYPE="psdk"
          break
          ;;
 	      "qt application sdk")
-            IMAGETYPE="-qt6"
+            IMAGETYPE="qsdk"
          break
 	      ;;
 	      *)
@@ -95,11 +95,11 @@ POSTCONF=`echo ${IMAGE} | cut -d '-' -f 3`
 POSTCONF="conf/${POSTCONF}.conf"
 
 # SDK is created for the development image
-if [ "${IMAGETYPE}" == "-sdk" ]; then
+if [ "${IMAGETYPE}" == "psdk" ]; then
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}-dev
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}-dev -c populate_sdk
-elif [ "${IMAGETYPE}" == "-qt6" ]; then
-   MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k meta-toolchain${IMAGETYPE}
+elif [ "${IMAGETYPE}" == "qsdk" ]; then
+   MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}-qt-sdk
 else
    MACHINE="${MACHINE}" bitbake -R ${POSTCONF} -k ${IMAGE}${IMAGETYPE}
 fi

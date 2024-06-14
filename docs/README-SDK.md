@@ -60,7 +60,7 @@ The *Qt Application Development SDK* targets application developers using Qt. Si
 To use the SDK you need the following items:
 
 * For platform (system) development: SDK installer: `ts-weighpoint-glibc-x86_64-core-image-weighpoint-dev-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
-* For Qt application development with QtCreator: SDK installer: `ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
+* For Qt application development with QtCreator: SDK installer: `ts-weighpoint-glibc-x86_64-core-image-weighpoint-qt-sdk-cortexa53-verdin-imx8mp-toolchain-1.0.sh`
 
 The SDK installers can be built with the build script `ts-weighpoint/tools/build.sh`. Choose option
 
@@ -373,13 +373,13 @@ This section describes how to install and use the Qt development SDK. If you wou
 To install the Qt Application Development SDK, extract the SDK by running:
 
 ```
-$ ./ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh
+$ ./ts-weighpoint-glibc-x86_64-core-image-weighpoint-qt-sdk-cortexa53-verdin-imx8mp-toolchain-1.0.sh
 ```
 
 The installer extracts the SDK by default into the directory `/opt/ts-weighpoint/1.0`. The default directory is the same target directory for either standalone SDK and Qt development SDK. If you are using both you may want to choose different directories. You can change the directory to any directory you wish, but for the remainder of this document we assume that you installed the SDK into your home directory by setting the installation directory to:
 
 ```
-$ ./ts-weighpoint-glibc-x86_64-meta-toolchain-qt6-cortexa53-verdin-imx8mp-toolchain-1.0.sh 
+$ ./ts-weighpoint-glibc-x86_64-core-image-weighpoint-qt-sdk-cortexa53-verdin-imx8mp-toolchain-1.0.sh
 Thayer Scale WeighPoint Distribution SDK installer version 1.0
 ==============================================================
 Enter target directory for SDK (default: /opt/ts-weighpoint/1.0): ~/ts-weighpoint/qt-sdk/1.0
