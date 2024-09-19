@@ -219,4 +219,3 @@ Signal voltage for both is 3.3V.
 ### Displays
 
 Displays can be connected via HDMI (J13) and/or LVDS (J12 on the bottom side of the board). J12 includes an I2C interface for a touch screen.
-

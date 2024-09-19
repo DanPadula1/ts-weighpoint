@@ -1,6 +1,5 @@
 ![ibeeto](../artwork/ibeeto-logo.png "ibeeto")
 
-
 # Thayer FreeRTOS Application Development
 
 Documentation and instructions on how to develop FreeRTOS applications for the Cortex M7 core.
@@ -16,19 +15,16 @@ Documentation and instructions on how to develop FreeRTOS applications for the C
     - [Executing](#executing)
 - [Application Development with Visual Studio Code (VSCode)](#application-development-with-visual-studio-code-vscode)
   - [Launching VSCode](#launching-vscode)
-  - [Building the Weighpoint Application](#building-the-weighpoint-application)
+  - [Building the Weighpoint Application](#bulding-the-weighpoint-application)
   - [Debugging the Weighpoint Application](#debugging-the-weighpoint-application)
-     - [Connecting the J-Link Debug Probe](#connecting-the-j-link-debug-probe)
-     - [Debugging from VSCode](#debugging-from-vscode)
-     - [Debugging with RPMsg](#debugging-with-rpmsg)
+    - [Connecting the J-Link Debug Probe](#connecting-the-j-link-debug-probe)
+    - [Debugging from VSCode](#debugging-from-vscode)
+    - [Debugging with RPMsg](#debugging-with-rpmsg)
 - [Application Source Code](#application-source-code)
   - [Logging](#logging)
   - [Configuration](#configuration)
-  - [Main Function](#main_function)
+  - [Main Function](#main-function)
   - [FreeRTOS Tasks](#freertos-tasks)
-
-
-
 
 ## History
 
@@ -36,19 +32,17 @@ Version     | Date       | Author             | Description
 ----------- | ---------- | ------------------ | -------------------------------------------
 1.0         | 2023/05/11 | Rudolf J Streif    | Initial Version
 
-
 ## Filesystem Layout
 
 The FreeRTOS application source code, the FreeRTOS SDK, and the toolchain are located in `ts-weighpoint/firmware`:
 
-* `sdk` - FreeRTOS SDK
-* `src` - Application source code
-* `toolchains` - Toolchains
+- `sdk` - FreeRTOS SDK
+- `src` - Application source code
+- `toolchains` - Toolchains
 
 It is possible to have multiple toolchains for differnt target architectures. Currently, only the toolchain for Cortex M cores is installed: `arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi`. The `src` directory contains the subdirectory `weighpoint` with the source code of the Weighpoint M core application.
 
 The Weighpoint FreeRTOS application is a multi-tasking application handling receiving and transmitting via RPMsg and receiving and transmitting CAN messages.
-
 
 ## Building and Executing from the Command Line
 
@@ -64,86 +58,85 @@ The build script provides an interactive menu for configuring the build. Follow 
 
 1. Change to the directory where you have cloned the repository into:
 
-```
-$ cd ~/thayer/ts-weighpoint
-```
+   ```bash
+   cd ~/thayer/ts-weighpoint
+   ```
 
 2. Invoke the build script:
 
-```
-$ tools/fbuild.sh
-```
+   ```bash
+   tools/fbuild.sh
+   ```
 
-The script presents you with an interactive menu:
+   The script presents you with an interactive menu:
 
-
-```
-BBUILDING FreeRTOS IMAGE
-=======================
-
-1) verdin-imx8mp
-2) verdin-imx8mm
-Please choose the machine to build for: 1
-
-1) weighpoint
-Please choose the image to build: 1
-
-1) production
-2) development
-Please choose the image type to build: 2
-
-Building FreeRTOS image from /develop/projects/thayer/ts-weighpoint/firmware/src/weighpoint...
-
--- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
--- BUILD_TYPE: ddr_debug
--- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
--- BUILD_TYPE: ddr_debug
--- The ASM compiler identification is GNU
--- Found assembler: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc
--- The C compiler identification is GNU 12.2.1
--- The CXX compiler identification is GNU 12.2.1
-
-[...]
-
-imxcm7.elf has a LOAD segment with RWX permissions
-Memory region         Used Size  Region Size  %age Used
-    m_interrupts:         680 B         1 KB     66.41%
-          m_text:       38228 B      2047 KB      1.82%
-          m_data:       44216 B         2 MB      2.11%
-         m_data2:          0 GB        12 MB      0.00%
-[100%] Built target weighpoint_rtos_imxcm7.elf
-
-SUCCESS: Bulding complete.
-```
+   ```bash
+   BBUILDING FreeRTOS IMAGE
+   =======================
+   
+   1) verdin-imx8mp
+   2) verdin-imx8mm
+   Please choose the machine to build for: 1
+   
+   1) weighpoint
+   Please choose the image to build: 1
+   
+   1) production
+   2) development
+   Please choose the image type to build: 2
+   
+   Building FreeRTOS image from /develop/projects/thayer/ts-weighpoint/firmware/src/weighpoint...
+   
+   -- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+   -- BUILD_TYPE: ddr_debug
+   -- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+   -- BUILD_TYPE: ddr_debug
+   -- The ASM compiler identification is GNU
+   -- Found assembler: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc
+   -- The C compiler identification is GNU 12.2.1
+   -- The CXX compiler identification is GNU 12.2.1
+   
+   [...]
+   
+   imxcm7.elf has a LOAD segment with RWX permissions
+   Memory region         Used Size  Region Size  %age Used
+       m_interrupts:         680 B         1 KB     66.41%
+             m_text:       38228 B      2047 KB      1.82%
+             m_data:       44216 B         2 MB      2.11%
+            m_data2:          0 GB        12 MB      0.00%
+   [100%] Built target weighpoint_rtos_imxcm7.elf
+   
+   SUCCESS: Bulding complete.
+   ```
 
 #### Application Build Scripts
 
 The build script `tools/fbuild.sh` executes building the FreeRTOS application by calling either the `build_ddr_debug.sh` or `build_ddr_release.sh` application build scipts in the `armgcc` subdirectory. You can call these scripts directly. However, before building the variable `ARMGCC_DIR` must be set to point to the toolchain:
 
-```
-$ export ARMGCC_DIR=/<path-to>/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
+```bash
+export ARMGCC_DIR=/<path-to>/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
 ```
 
 The path must be an absolute path.
 
 To build change to the `argmgcc` directory and execute the build script. After building the firmware binaries are located in a subdirectory called `ddr_debug` for the debug build and `ddr_release` for the release build. The build scripts build two binaries:
 
-* `weighpoint_rtos_imxcm7.bin`: Direct load binary to be copied directly to the start address in memory
-* `weighpoint_rtos_imxcm7.elf`: ELF binary for loading with an ELF loader
+- `weighpoint_rtos_imxcm7.bin`: Direct load binary to be copied directly to the start address in memory
+- `weighpoint_rtos_imxcm7.elf`: ELF binary for loading with an ELF loader
 
 ### Executing
 
 To execute the firmware binary it must be copied to the Weighpoint target system's `/boot` directory. For that purpose the `tools` directory contains the script `targetcopy.sh`. From the `ts-weighpoint` directory execute:
 
-```
-$ tools/targetcopy.sh root firmware/src/weighpoint/armgcc/ddr_debug/weighpoint_rtos_imxcm7.bin /boot/rproc_fw.ddr.bin
+```bash
+tools/targetcopy.sh root firmware/src/weighpoint/armgcc/ddr_debug/weighpoint_rtos_imxcm7.bin /boot/rproc_fw.ddr.bin
 ```
 
 The script uses the `scp` command and expects the following parameters:
 
-* *user* - name of the user to log in under
-* *source file* - the file to copy
-* *destination* - the destination name/directory to copy the file to
+- *user* - name of the user to log in under
+- *source file* - the file to copy
+- *destination* - the destination name/directory to copy the file to
 
 Since the u-boot bootloader for the Linux system also loads the firmware into the M core the *destination* must be `/boot/rproc_fw.ddr.bin`. The u-boot bootloader expects exactly that firmware file otherwise it cannot find and load it.
 
@@ -159,15 +152,15 @@ For debugging a Segger J-Link debug probe is also required. An overview over the
 
 On Linux platforms VSCode can be launched from the command line using `code` or from the application menu. Launching code from the `ts-weighpoint` directory with
 
-```
-$ code .
+```bash
+code .
 ```
 
 automatically reads the workspace definition for the project.
 
 Using the GNU ARM debugger requires Python 3.8 installed on your Linux system and also for the environment variables `PYTHONHOME` and `PYTHONPATH` to be set to point to the Python 3.8 installation directories to find particular Python modules. For typical Linux distributions that can be accomplished with
 
-```
+```bash
 export PYTHONPATH=/usr/lib64/python3.8
 export PYTHONHOME=/usr/bin/python3.8
 ```
@@ -184,13 +177,13 @@ After starting VSCode shows the project directory outline on the left and its we
 
 There are three tasks defined for building the Weighpoint application and cleaning the build directory:
 
-* *Weighpoint M7 Firmware: DDR Debug* - debug build for DDR
-* *Weighpoint M7 Firmware: DDR Release* - release build for DDR
-* *Weighpoint M7 Firmware: Clean* - clean build directory
+- *Weighpoint M7 Firmware: DDR Debug* - debug build for DDR
+- *Weighpoint M7 Firmware: DDR Release* - release build for DDR
+- *Weighpoint M7 Firmware: Clean* - clean build directory
 
 You can access these tasks from the menu *Terminal* -> *Run Task*. VSCode shows a list with the tasks on top of the screen. Click on the task to execute and the *Terminal* window shows the task output:
 
-```
+```bash
  *  Executing task: /develop/projects/thayer/ts-weighpoint/firmware/src/weighpoint/armgcc/build_ddr_debug.sh 
 
 -- TOOLCHAIN_DIR: /develop/projects/thayer/ts-weighpoint/firmware/toolchains/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi
@@ -221,33 +214,33 @@ For on-target debugging a Segger [J-Link PRO Debug Probe](https://www.segger.com
 
 To connect the J-Link Debug Probe follow these steps:
 
-* Connect the J-Link debug probe to your Linux host computer using the provided USB cable.
-* Connect the 9-Pin Cortex-M Adapter to the J-Link Debug Probe by plugging the connector on the small PCB into the *Target* port on the J-Link.
-* Connect the lose cable end of the 9-Pin Cortex-M adapter to the JTAG connector on your target board.
+- Connect the J-Link debug probe to your Linux host computer using the provided USB cable.
+- Connect the 9-Pin Cortex-M Adapter to the J-Link Debug Probe by plugging the connector on the small PCB into the *Target* port on the J-Link.
+- Connect the lose cable end of the 9-Pin Cortex-M adapter to the JTAG connector on your target board.
 
 **Caution:** If your target board is a Toradex development board you have to remove jumpers on the board to disable the internal FTDI JTAG debugger on the board:
 
-* Verdin Carrier Board: Remove the six jumpers labeled *X67 FTDI JTAG"
-* Dhalia Carrier Board: Remove jumper JP6
+- Verdin Carrier Board: Remove the six jumpers labeled *X67 FTDI JTAG"
+- Dhalia Carrier Board: Remove jumper JP6
 
 Simultaneous use of the internal FTDI JTAG debugger and an external debugger is not allowed and might damage the carrier board and/or the debugger.
 
 The JTAG connectors on the Toradex boards are:
 
-* Verdin Carrier Board: X56
-* Dhalia Carrier Board: X8
+- Verdin Carrier Board: X56
+- Dhalia Carrier Board: X8
 
 For a new J-Link Debugger Probe it is advised to check for firmware updates and download new firmware if available. The necessary tools are provided with the `ts-weighpoint` project. From the `ts-weighpoint` directory execute:
 
-```
-$ tools/JLink/JLinkConfigExe
+```bash
+tools/JLink/JLinkConfigExe
 ```
 
 ![jlink-config](../artwork/jlink-config.png "J-Link Configuration Tool")
 
 The configuration automatically detects connected J-Link debug probes. Select the probe and then click on the button *Update firmware of selected probes and programmers*. After confirming the update the *Log* message box shows the progress (in this case the probe was already programmed with the latest firmware version):
 
-```
+```bash
 SEGGER J-Link Configuration V7.88a
 Logging started @ 2023-05-11 17:18
 Updating firmware of probe/ programmer 1 of 1 via USB (SN: 175103979)...Not updated, probe/ programmer firmware is already up to date.
@@ -255,18 +248,18 @@ Updating firmware of probe/ programmer 1 of 1 via USB (SN: 175103979)...Not upda
 
 To further test the J-Link debug probe use:
 
-```
-$ tools/JLink/JLinkGDBServerExe
+```bash
+tools/JLink/JLinkGDBServerExe
 ```
 
 The tool opens two windows *SEGGER J-Link GDB Server \<version\>* and *SEGGER J-Link GDB Server \<version\> Config*. In the configuration window set the following options:
 
-* *Connection to J-Link* - USB (*Serial No. is only necessary if there are more than one J-Link debug probe connected)
-* *Target Device* - MIMX8ML8_M7 (*Little Endian* should be selected by default)
-* *Target Interface* - JTAG (Speed should be set automatically to *Fixed* at 4000 kHz)
-* *GDB port* - 2331
-* *SWO port* - 2332
-* *Telnet port* - 2333
+- *Connection to J-Link* - USB (*Serial No. is only necessary if there are more than one J-Link debug probe connected)
+- *Target Device* - MIMX8ML8_M7 (*Little Endian* should be selected by default)
+- *Target Interface* - JTAG (Speed should be set automatically to *Fixed* at 4000 kHz)
+- *GDB port* - 2331
+- *SWO port* - 2332
+- *Telnet port* - 2333
 
 Click on *OK* to accept the settings.
 
@@ -290,8 +283,8 @@ From the VSCode toolbar on the left click on *Run and Debug* (triangle symbol wi
 
 The two configurations are:
 
-* *Weighpoint M7 Firmware Debug Build & Launch*
-* *Weighpoint M7 Firmware Debug Launch*
+- *Weighpoint M7 Firmware Debug Build & Launch*
+- *Weighpoint M7 Firmware Debug Launch*
 
 The former builds the application before loading it into the device and starting the debugger (default configuration). The latter only loads the application and starts the debugger without building it prior. Click on the green arrow triangle to build and launch the debugger.
 
@@ -307,18 +300,18 @@ In the top bar a floating toolbar with debug controls appears:
 
 The controls are:
 
-* ![vscode-debug-toolbar-move](../artwork/vscode-debug-toolbar-move.png) Handle to move the floating toolbar
-* ![vscode-debug-toolbar-reset](../artwork/vscode-debug-toolbar-reset.png) Reset device, reload program, and start from beginning
-* ![vscode-debug-toolbar-continue](../artwork/vscode-debug-toolbar-continue.png) Continue program execution
-* ![vscode-debug-toolbar-stepover](../artwork/vscode-debug-toolbar-stepover.png) Step over function
-* ![vscode-debug-toolbar-stepinto](../artwork/vscode-debug-toolbar-stepinto.png) Step into function
-* ![vscode-debug-toolbar-stepout](../artwork/vscode-debug-toolbar-stepout.png) Step out of function to next instruction of calling function
-* ![vscode-debug-toolbar-restart](../artwork/vscode-debug-toolbar-restart.png) Restart program and start debugging from the beginning
-* ![vscode-debug-toolbar-stop](../artwork/vscode-debug-toolbar-stop.png) End debug session
+- ![vscode-debug-toolbar-move](../artwork/vscode-debug-toolbar-move.png) Handle to move the floating toolbar
+- ![vscode-debug-toolbar-reset](../artwork/vscode-debug-toolbar-reset.png) Reset device, reload program, and start from beginning
+- ![vscode-debug-toolbar-continue](../artwork/vscode-debug-toolbar-continue.png) Continue program execution
+- ![vscode-debug-toolbar-stepover](../artwork/vscode-debug-toolbar-stepover.png) Step over function
+- ![vscode-debug-toolbar-stepinto](../artwork/vscode-debug-toolbar-stepinto.png) Step into function
+- ![vscode-debug-toolbar-stepout](../artwork/vscode-debug-toolbar-stepout.png) Step out of function to next instruction of calling function
+- ![vscode-debug-toolbar-restart](../artwork/vscode-debug-toolbar-restart.png) Restart program and start debugging from the beginning
+- ![vscode-debug-toolbar-stop](../artwork/vscode-debug-toolbar-stop.png) End debug session
 
 While the program is running the continue button turns into:
 
-* ![vscode-debug-toolbar-pause](../artwork/vscode-debug-toolbar-pause.png) Pause debugging
+- ![vscode-debug-toolbar-pause](../artwork/vscode-debug-toolbar-pause.png) Pause debugging
 
 While the programming is running the debug view does not show any information besides *Running* on the top of the *CALL STACK* section. Once the program is stopped the debug view is populated:
 
@@ -340,17 +333,16 @@ The *Debugger Console* shows the output of the GDB debugger. Below the output th
 
 To debug the Cortex-M7 application with RPMsg enabled requires a special procedure where the u-boot bootloader is interrupted, the application is downloaded to the M7 core using the debugger and then the Linux system is booted. Follow these instructions to enable RPMsg debugging:
 
-* Connect a termnial to the A53 core console port and another terminal to the M7 console port.
-* Reboot the Linux system by either powering it off and on again or pressing the reset button.
-* When u-boot starts and the prompt *Hit any key to stop autoboot:* appears on the console, interrupt the boot process by pressing any key.
-* Now launch the debugger as described in the previous section.
-* Ensure that all breakpoints are disabled so that the firmware can start and complete its initialization.
-* Push the *continue* button in the debug toolbar. The firmware starts up. In the M7 console terminal you will see the output up to *INFO  [weighpoint_main.c](can_task:498) CAN ready...*.
-* Start the Linux system by typing `run distro_bootcmd` on the u-boot prompt in the A53 console terminal. The Linux system boots.
-* In the M7 console terminal you will see the RPMsg initialization messages up to *INFO  [weighpoint_main.c](rpmsg_task:262) Init: weighpoint*.
+- Connect a termnial to the A53 core console port and another terminal to the M7 console port.
+- Reboot the Linux system by either powering it off and on again or pressing the reset button.
+- When u-boot starts and the prompt *Hit any key to stop autoboot:* appears on the console, interrupt the boot process by pressing any key.
+- Now launch the debugger as described in the previous section.
+- Ensure that all breakpoints are disabled so that the firmware can start and complete its initialization.
+- Push the *continue* button in the debug toolbar. The firmware starts up. In the M7 console terminal you will see the output up to *INFO  [weighpoint_main.c](can_task:498) CAN ready...*.
+- Start the Linux system by typing `run distro_bootcmd` on the u-boot prompt in the A53 console terminal. The Linux system boots.
+- In the M7 console terminal you will see the RPMsg initialization messages up to *INFO  [weighpoint_main.c](rpmsg_task:262) Init: weighpoint*.
 
 You can now use *pause* to halt the M7 core, set breakpoints, continue, step into functions etc. As long as you do not use *reset device* or *restart program* the RPMsg task will keep running and the link to the Linux system on the A53 core remains established. As soon as you restart the M7 firmware program or load a new program the link will be interrupted and you will have to follow the startup procedure again.
-
 
 ## Application Source Code
 
@@ -360,19 +352,19 @@ This section describes the source code for the Weighpoint firmware application.
 
 The source code for the application is located in `ts-weighpoint/firmware/src/weighpoint`. The application comprises the following source modules (in alphabetical order):
 
-* `board.c` - Board initialization code
-* `board.h` - Board configuration data and function prototypes for definitions in `board.c`
-* `clock_config.c` - PLL configuration
-* `clock_config.h` - Function prototypes for definitions in `clock_config.c`
-* `FreeRTOSConfig.h` - FreeRTOS kernel configuration
-* `fsl_iomux.h` - I/O multiplexer configuration for M7 core on i.MX8
-* `pin_mux.c` - Pin multiplexer configuration
-* `pin_mux.h` - Function prototypes for definitions in `pin_mux.c`
-* `remoteproc.h` - Remote processor framework configuration
-* `rpmsg_config.h` - Remote processor messaging (RPMsg) framework configuration
-* `rsc_table.c` - Resource table configuration for use by Linux main processor
-* `rsc_table.h`- Definitions and function prototypes for `rsc_table.c`
-* `weighpoint_main.c` - Weighpoint firmware main module
+- `board.c` - Board initialization code
+- `board.h` - Board configuration data and function prototypes for definitions in `board.c`
+- `clock_config.c` - PLL configuration
+- `clock_config.h` - Function prototypes for definitions in `clock_config.c`
+- `FreeRTOSConfig.h` - FreeRTOS kernel configuration
+- `fsl_iomux.h` - I/O multiplexer configuration for M7 core on i.MX8
+- `pin_mux.c` - Pin multiplexer configuration
+- `pin_mux.h` - Function prototypes for definitions in `pin_mux.c`
+- `remoteproc.h` - Remote processor framework configuration
+- `rpmsg_config.h` - Remote processor messaging (RPMsg) framework configuration
+- `rsc_table.c` - Resource table configuration for use by Linux main processor
+- `rsc_table.h`- Definitions and function prototypes for `rsc_table.c`
+- `weighpoint_main.c` - Weighpoint firmware main module
 
 The Weighpoint firmware main module `weighpoint_main.c` contains the code that is specific to the Weighpoint application. This module serves as the starting point for further application development and implementation. The other modules provide the hardware and software configuration.
 
@@ -380,10 +372,10 @@ The Weighpoint firmware main module `weighpoint_main.c` contains the code that i
 
 The application implements a logging mechanism using C preprocessor macros. The mechanism supports the logging levels:
 
-* `NO_LOG` - logging turned off
-* `ERROR_LEVEL` - error messages
-* `INFO_LEVEL` - info messages
-* `DEBUG_LEVEL` - debug messages
+- `NO_LOG` - logging turned off
+- `ERROR_LEVEL` - error messages
+- `INFO_LEVEL` - info messages
+- `DEBUG_LEVEL` - debug messages
 
 The logging level can be selected by setting the macro `LOG_LEVEL` to one of the logging levels above. This can be done by changing the assignment in the source file or by passing the `LOG_LEVEL` variable to the build command.
 
@@ -391,19 +383,19 @@ All messages are printed to the processor's serial console. Logging is useful fo
 
 The logging level `DEBUG_LEVEL` is the highest logging level. A higher logging level also enables all lower logging levels:
 
-* `DEBUG_LEVEL` - debug, info, and error messages are printed
-* `INFO_LEVEL` - info and error messages are printed
-* `ERROR_LEVEL` - only error messages are printed
+- `DEBUG_LEVEL` - debug, info, and error messages are printed
+- `INFO_LEVEL` - info and error messages are printed
+- `ERROR_LEVEL` - only error messages are printed
 
 To insert logging statements into code, use these macros:
 
-* `LOG_ERROR` - insert an error message
-* `LOG_INFO` - insert an info message
-* `LOG_DEBUG` - insert a debug message
+- `LOG_ERROR` - insert an error message
+- `LOG_INFO` - insert an info message
+- `LOG_DEBUG` - insert a debug message
 
 Any of these macros can be used like C `printf` statements:
 
-```
+```bash
 LOG_INFO("This is an info message");
 LOG_ERROR("This is an error message. Reason: %s", reason);
 LOG_DEBUG("Function returned code: %d", retval);
@@ -413,7 +405,7 @@ There is no need to add a newline to the end of the message as the macros add it
 
 Log messages are prefixed with the log level, the source code module name, the function name, and the source line number in the form:
 
-```
+```bash
 INFO  [weighpoint_main.c](main:255) This is an info message
 ERROR [weighpoint_main.c](main:256) This is an error message. Reason: it's raining outside
 DEBUG [weighpoint_main.c](main:260) Function returned code: 0
@@ -423,18 +415,18 @@ DEBUG [weighpoint_main.c](main:260) Function returned code: 0
 
 The Weighpoint FreeRTOS application can be configures through a couple of C preprocessor macros:
 
-* `LOCAL_EPT_ADDR` - RPMsg endpoint address. This number corresponds to the `/dev/ttyRPMSG` device name. The default setting is `30` resulting in `/dev/ttyRPMSG30`.
-* `CAN_IF` - CAN bus controller index. Can be either `1` or `2` for the two CAN bus controllers of the SoC. The default setting is `1`. Changing it will also require to change the Linux device tree.
-* `USE_CANFD` - Enable CAN FD mode. Can be either `0` for Classical CAN or `1` for CAN FD. The default setting is `0`. Requires that the entire CAN bus is CAN FD capable.
-* `RX_MB_DEFAULT_FILTER` - Sets the default CAN indentifier filter. See [CAN Bus](#can-bus) for details.
-* `RX_MB_DEFAULT_MASK` - Sets the default CAN indentifier mask. See [CAN Bus](#can-bus) for details.
-* `RX_DELAY` - Sets the CAN receive task interval. The default is 500ms.
+- `LOCAL_EPT_ADDR` - RPMsg endpoint address. This number corresponds to the `/dev/ttyRPMSG` device name. The default setting is `30` resulting in `/dev/ttyRPMSG30`.
+- `CAN_IF` - CAN bus controller index. Can be either `1` or `2` for the two CAN bus controllers of the SoC. The default setting is `1`. Changing it will also require to change the Linux device tree.
+- `USE_CANFD` - Enable CAN FD mode. Can be either `0` for Classical CAN or `1` for CAN FD. The default setting is `0`. Requires that the entire CAN bus is CAN FD capable.
+- `RX_MB_DEFAULT_FILTER` - Sets the default CAN indentifier filter.
+- `RX_MB_DEFAULT_MASK` - Sets the default CAN indentifier mask.
+- `RX_DELAY` - Sets the CAN receive task interval. The default is 500ms.
 
 ### Main Function
 
 The Weighpoint application main function `int main(void)` initializes the hardware and starts the tasks:
 
-```
+```bash
 int main(void)
 {
     /* Initialize standard SDK demo application pins */
@@ -478,12 +470,12 @@ error:
 
 The function first initializes the hardware calling:
 
-* `BOARD_InitMemory()` - initialize and configure memory
-* `BOARD_RdcInit()` - initialize Resource Domain Controller (RDC)
-* `BOARD_InitBootPins()` - initialize pin multiplexer
-* `BOARD_BootClockRUN()` - configure clock PLLs
-* `BOARD_InitDebugConsole()` - initialize debug console using UART
-* `copyResourceTable()` - copies resource table to VRING memory for Linux OS on A53 cores
+- `BOARD_InitMemory()` - initialize and configure memory
+- `BOARD_RdcInit()` - initialize Resource Domain Controller (RDC)
+- `BOARD_InitBootPins()` - initialize pin multiplexer
+- `BOARD_BootClockRUN()` - configure clock PLLs
+- `BOARD_InitDebugConsole()` - initialize debug console using UART
+- `copyResourceTable()` - copies resource table to VRING memory for Linux OS on A53 cores
 
 Then a startup banner is printed to the debug console. The startup banner includes the date and time when the application was built. That assists in distinguishing application versions.
 
@@ -495,19 +487,19 @@ The end of the function catches any error during startup.
 
 FreeRTOS is a multi-tasking realtime operating system. The `main` function initializes the hardware and the tasks. At the end of the `main` function the call `vTaskStartScheduler()` starts the FreeRTOS scheduler which then dispatches tasks when they are ready to run. The Weighpoint application runs the following tasks:
 
-* `IDLE` - This is the FreeRTOS system idle task which is active when no other task is running.
-* `Tmr Svc` - FreeRTOS software timers.
-* `CAN_TASK` - Weighpoint task for receiving messages from the CAN bus.
-* `RPMSG_TASK` - Weighpoint task for receiving messages via RPMsg.
+- `IDLE` - This is the FreeRTOS system idle task which is active when no other task is running.
+- `Tmr Svc` - FreeRTOS software timers.
+- `CAN_TASK` - Weighpoint task for receiving messages from the CAN bus.
+- `RPMSG_TASK` - Weighpoint task for receiving messages via RPMsg.
 
 The `IDLE` task is part of the FreeRTOS kernel code. It is running the scheduler which continuously check the task queue for tasks are ready to run. If so it removes the task from the queue and dispatches it to the CPU core for execution.
 
 The `Tmr Svc` task implements the FreeRTOS software timers. Software timers can be used to run functions once after a period of time has expired (one-shot timer) or repeatedly every time a timeout has expired (periodic timers). Time is measured in ticks. The default per tick is 1 ms. The tick rate can be changed by setting `configTICK_RATE_HZ` in `FreeRTOSConfig.h`. The tick rate also controls the scheduler time slice. Every time a tick expires the scheduler is called to check if tasks with a higher task priority than the current one are ready to run. Setting the tick rate to a higher frequency provides more granularity but increases processor load for running the schedulure and task switching. The [FreeRTOS Software Timers](https://www.freertos.org/RTOS-software-timer.html) documentation provides details about the software timer functionality. When a software timer expires the timer service task calls a callback function provided with the creation of the timer. It is important that the callback task does not block (waiting on I/O etc) otherwise other timers might get delayed. If the execution of the callback consumes more time than the tick period other tasks might get delayed too. The Weighpoint application currently does not use sofware timers. However, the timer service is enabled to provide the functionality. The timer service task does not consume any processing cycles if there are no active timers. Software timers can be configured through these settings in `FreeRTOSConfig.h`:
 
-* `configUSE_TIMERS` - `0`: disable software timers, `1`: enable software timers (when software timers are disabled the `Tmr Svc` task is not started)
-* `configTIMER_TASK_PRIOIRTY` - timer task priorty, default `2`, lowest priority is `0` which is reserved for the idle task, highest priority is `5` (`configMAX_PRIORITIES`)
-* `configTIMER_QUEUE_LENGTH` - maximum number of software timers that can be active (default `10`)
-* `configTIMER_TASK_STACK_DEPTH` - stack size for the timer task (default setting appropriate for most cases)
+- `configUSE_TIMERS` - `0`: disable software timers, `1`: enable software timers (when software timers are disabled the `Tmr Svc` task is not started)
+- `configTIMER_TASK_PRIOIRTY` - timer task priorty, default `2`, lowest priority is `0` which is reserved for the idle task, highest priority is `5` (`configMAX_PRIORITIES`)
+- `configTIMER_QUEUE_LENGTH` - maximum number of software timers that can be active (default `10`)
+- `configTIMER_TASK_STACK_DEPTH` - stack size for the timer task (default setting appropriate for most cases)
 
 The `CAN_TASK` responds to interrupts received from the CAN hardware when new CAN messages have been received.
 
@@ -515,7 +507,7 @@ The `RPMSG_TASK` responds to interrupts received from the RPMsg framework when m
 
 FreeRTOS tasks are created by calling
 
-```
+```bash
 BaseType_t xTaskCreate( TaskFunction_t pvTaskCode,
                         const char * const pcName,
                         configSTACK_DEPTH_TYPE usStackDepth,
@@ -527,21 +519,21 @@ BaseType_t xTaskCreate( TaskFunction_t pvTaskCode,
 
 The parameters are:
 
-* `pvTaskCode` - pointer to the task function
-* `pcName` - descriptive name of the task (mostly useful to identify the task when degugging, can also be used to retrieve a task handle by name)
-* `useStackDepth` - the number of words (not workds) to allocate for use as the task's stack
-* `pvParameters` - pointer to the task parameters, this can be any data type including structures
-* `uxPriority` - task priority
-* `pxCreatedTask` - pointer to a variable for xTaskCreate to return the task handle
+- `pvTaskCode` - pointer to the task function
+- `pcName` - descriptive name of the task (mostly useful to identify the task when degugging, can also be used to retrieve a task handle by name)
+- `useStackDepth` - the number of words (not workds) to allocate for use as the task's stack
+- `pvParameters` - pointer to the task parameters, this can be any data type including structures
+- `uxPriority` - task priority
+- `pxCreatedTask` - pointer to a variable for xTaskCreate to return the task handle
 
 The return values of `xTaskCreate` are:
 
-* `pdPass` - task sucessfully created
-* `errCOULD_NOT_ALLOCATE_MEMORY` - memory for task stack could not be allocated
+- `pdPass` - task sucessfully created
+- `errCOULD_NOT_ALLOCATE_MEMORY` - memory for task stack could not be allocated
 
 The skeleton for the task function is:
 
-```
+```bash
 void vTaskCode(void *pvParameters)
 {
    parameter_t *parameters = (parameter_t *)pvParameters;
@@ -561,9 +553,10 @@ A task must always have an endless task loop. Returning from a task is an error.
 
 The Weighpoint application task code is:
 
-* RPMsg Task:
-  * `create_task_rpmsg` - create RPMsg task
-  * `rpmsg_task` - RPMsg task function
-* CAN Task:
-  * `create_can_task` - create CAN task
-  * `can_task` - CAN task function
+- RPMsg Task:
+  - `create_task_rpmsg` - create RPMsg task
+  - `rpmsg_task` - RPMsg task function
+- CAN Task:
+  - `create_can_task` - create CAN task
+  - `can_task` - CAN task function
+

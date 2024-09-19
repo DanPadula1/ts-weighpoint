@@ -327,4 +327,3 @@ IMX8MP      | M7            | ITCM/DTCM     | 0x7e0000
 ### Cortex-M Console
 
 Please refer to [README](README.md#Logging_in_via_Serial_Console) on how to attach a serial console to monitor the Cortex-M console output.
-

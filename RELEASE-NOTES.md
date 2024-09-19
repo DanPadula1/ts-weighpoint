@@ -401,4 +401,3 @@ A splash screen with the Thayer logo is shown during startup. However, the Verdi
    ```
 
    In this case the input of ADC1 is connected to 1.8V. The ADC have 12-bit precision.
-
