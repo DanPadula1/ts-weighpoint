@@ -1,6 +1,5 @@
 ![ibeeto](../artwork/ibeeto-logo.png "ibeeto")
 
-
 # Thayer Scale Weighpoint Custom Carrier Board
 
 This document outlines the hardware integration of the custom carrier board for Verdin modules. The document only provides information about hardware configuration that is specific to the carrier board. Any hardware devices that are part of the Verdin module are described in the common [README](../README.md).
@@ -20,13 +19,11 @@ This document outlines the hardware integration of the custom carrier board for 
   - [Ethernet](#ethernet)
   - [Displays](#displays)
 
-
 ## History
 
 Version     | Date       | Author             | Description
 ----------- | ---------- | ------------------ | -------------------------------------------
 1.0         | 2022/10/26 | Rudolf J Streif    | Initial Version
-
 
 ## Recovery Mode
 
@@ -34,14 +31,13 @@ If the eMMC has been preprogrammed and you need to replace the image with a new 
 
 To enable recovery mode, perform the following steps:
 
-* Turn off the carrier board and install a jumper on connector J17.
-* Connect a USB cable to connector J14 and to your computer.
-* Turn the carrier board back on.
-* Change directory to `ts-weighpoint/tools/recovery`.
-* Run the recovery tool: `sudo ./recovery-linux.sh`.
+- Turn off the carrier board and install a jumper on connector J17.
+- Connect a USB cable to connector J14 and to your computer.
+- Turn the carrier board back on.
+- Change directory to `ts-weighpoint/tools/recovery`.
+- Run the recovery tool: `sudo ./recovery-linux.sh`.
 
 The tools starts searching for a device and downloads TEZI. After the download is complete, the carrier board is restarted and the TEZI GUI appears on a connected display. From there follow the [Toradex Easy Installer (TEZI)](../README.md#toradex-easy-installer-tezi) instructions from the main README.
-
 
 ## Hardware Configuration
 
@@ -49,7 +45,7 @@ The tools starts searching for a device and downloads TEZI. After the download i
 
 A Texas Instruments TMP75 temperature sensor is connected to I2C bus 3 on address 0x4F. The sensor is autmatically detected by the operating system. It can be queried from the command line:
 
-```
+```bash
 root@ts-weighpoint:~# sensors
 tmp75c-i2c-3-4f
 Adapter: 30a50000.i2c
@@ -73,11 +69,11 @@ GPIO Chip | GPIO Offset | LED Designator | LED Color | LED Position
 
 From the command line the LEDs can be controlled using `gpioset <gpiochip> <gpiooffset>=<value>`, where
 
-* `gpiochip` - the index of the GPIO chip (always 0 for the LEDs)
-* `gpiooffset` - the offset of the GPIO (refer to the table above)
-* `value`:
-  * `0` - turn LED off
-  * `1` - turn LED on
+- `gpiochip` - the index of the GPIO chip (always 0 for the LEDs)
+- `gpiooffset` - the offset of the GPIO (refer to the table above)
+- `value`:
+  - `0` - turn LED off
+  - `1` - turn LED on
 
 The tool `gpioset` is part of the Linux `libgpiod` library. The [libgpiod source code](https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git/) is hosted by the Linux kernel Git server. [Public libgpiod API documentation](https://libgpiod.readthedocs.io/en/latest/index.html) is hosted by *ReadTheDocs*.
 
@@ -87,7 +83,7 @@ The 64kB Infineon/Cypress FM25CL64B FRAM device on the carrier board can be acce
 
 To erase the device:
 
-```
+```bash
 root@ts-weighpoint:~# dd if=/dev/zero of=/sys/class/spi_master/spi1/spi1.0/eeprom bs=1k count=64
 64+0 records in
 64+0 records out
@@ -96,7 +92,7 @@ root@ts-weighpoint:~# dd if=/dev/zero of=/sys/class/spi_master/spi1/spi1.0/eepro
 
 To write data from the beginning of the device:
 
-```
+```bash
 0+1 records in
 0+1 records out
 13 bytes copied, 0.000785124 s, 16.6 kB/s
@@ -104,14 +100,14 @@ To write data from the beginning of the device:
 
 To read data from a location of the device:
 
-```
+```bash
 root@ts-weighpoint:~# dd if=/sys/class/spi_master/spi1/spi1.0/eeprom bs=1 skip=6 count=5 status=none
 World
 ```
 
 From your own applications use `open`, `read`, `write`, `lseek`, and `close` to work with the FRAM device. A simple sample program:
 
-```
+```bash
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
@@ -151,13 +147,13 @@ int main()
 
 You can compile the program on the target using:
 
-```
+```bash
 root@ts-weighpoint:~# gcc fram_test.c -o fram_test
 ```
 
 And run it:
 
-```
+```bash
 root@ts-weighpoint:~# ./fram_test 
 writing to FRAM
 reading from FRAM: <Hello world written to FRAM
@@ -223,3 +219,4 @@ Signal voltage for both is 3.3V.
 ### Displays
 
 Displays can be connected via HDMI (J13) and/or LVDS (J12 on the bottom side of the board). J12 includes an I2C interface for a touch screen.
+
