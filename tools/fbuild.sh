@@ -98,12 +98,14 @@ if [ $? -eq 0 ]; then
    exit 1
 fi
 
+mkdir -p ${YP_DEPLOY_PATH}
+
 if [ -d ${YP_DEPLOY_PATH} ]; then
    cp ddr_${IMAGETYPE}/${IMAGE}.bin ${YP_DEPLOY_PATH}
-   rm ${YP_DEPLOY_PATH}/${FWNAME}.bin
+   rm ${YP_DEPLOY_PATH}/${FWNAME}.bin >/dev/null 2>&1
    ln -s ${IMAGE}.bin ${YP_DEPLOY_PATH}/${FWNAME}.bin
    cp ddr_${IMAGETYPE}/${IMAGE}.elf ${YP_DEPLOY_PATH}
-   rm ${YP_DEPLOY_PATH}/${FWNAME}.elf
+   rm ${YP_DEPLOY_PATH}/${FWNAME}.elf >/dev/null 2>&1
    ln -s ${IMAGE}.elf ${YP_DEPLOY_PATH}/${FWNAME}.elf
    printf "\n"
    printf "SUCCESS: Bulding complete. Binary copied to: ${YP_DEPLOY_PATH}\n"
